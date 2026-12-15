@@ -124,7 +124,7 @@ jobs:
 
       # Sticky PR comment with per-suite totals, updated in place on every push. The /linux variant installs
       # the reporter from the action's source at the pinned commit (it needs Python 3, which ubuntu-latest
-      # has), so the SHA pins all the code that runs. The action's root starts a Docker image by a mutable tag.
+      # has), so the SHA pins all the code that runs.
       - name: Publish test results
         if: always()
         uses: EnricoMi/publish-unit-test-result-action/linux@da5b7be67623cd59bbbd1a0ce4f022050a55605f # v2.26.0
