@@ -78,12 +78,13 @@ namespace Csag.DotNet.Console.Demo
 }
 ```
 
-The package sets up the logger, so `Program.cs` has no line for it. `DotNetConsoleLogger.Log` works at each point of `Main`, also in the `catch` block when `CreateDefaultBuilder` throws:
+The package configures the logger, so `Program.cs` has no line for it. `DotNetConsoleLogger.Log` works at each point of `Main`, also in the `catch` block when `CreateDefaultBuilder` throws:
 
 - `CreateDefaultBuilder` loads the `NLog` section of the local configuration: `appsettings.json`, the file of the environment, environment variables and the command line.
 - `Build()` loads the `NLog` section again from the complete configuration, which includes the providers that you add with `ConfigureAppConfiguration`.
-- If a configuration cannot be loaded, for example because a target has no credentials, the logger writes to the console and reports the error there. The application continues.
+- If NLog cannot load a configuration, for example because a target has no credentials, the logger writes to the console and reports the error there. The application continues.
 - Before `CreateDefaultBuilder`, the logger writes to the console.
+- During a dependency check, the logger loads no NLog configuration and writes to stderr.
 
 ```csharp
 // Startup.cs
@@ -169,7 +170,7 @@ ASP.NET Core and the generic host validate the registrations only in the `Develo
 
 ### What the check finds
 
-The validation examines the constructor of each service that is registered by its type. It creates no instance.
+The validation examines the constructor of each service that you register by its type. It creates no instance.
 
 The check finds these errors:
 
@@ -216,7 +217,7 @@ The check runs in the environment of the run: the value of `DOTNET_ENVIRONMENT`,
 The application code before `Build()` runs as in a normal run, because it adds the registrations. Some startup code has side effects that do not belong in an image build, so the check leaves it out:
 
 - The check applies no delegate of `ConfigureAppConfiguration`. Thus a secret provider, for example Azure Key Vault or Google Secret Manager, does not run.
-- The check loads no NLog configuration, and `DotNetConsoleLogger` writes to the console. Thus a logging target without credentials cannot fail the check.
+- The check loads no NLog configuration, and `DotNetConsoleLogger` writes to stderr. Thus a logging target without credentials cannot fail the check, and stdout holds only the result of the check.
 
 The local configuration stays: `appsettings.json`, the file of the environment (for example `appsettings.Production.json`), environment variables and the command line. If a registration depends on a value that only a skipped provider supplies, the check can see a different result than the real run. If your composition root needs a value, for example a connection string, put a value that is not secret in `appsettings.json`.
 
@@ -241,17 +242,17 @@ check-deps: Error while validating the service descriptor 'ServiceType: MyApp.IR
 
 ### Migrate to 7.0
 
-Version 7.0 changes the dependency check and the logger setup. The list of consumers in this guide is not complete: check each application that references the package.
+Version 7.0 changes the dependency check and the configuration of the logger. Examine each application that references the package: the guide names known workarounds, but other applications can have more.
 
 **Target frameworks.** The package targets `net8.0` and `net10.0`. The `net6.0` target is gone. On .NET 10, the package brings the 10.0 Microsoft.Extensions packages. You can remove explicit references that only lift these packages to 10.0, for example `Microsoft.Extensions.Hosting` or `Microsoft.Extensions.DependencyModel`.
 
-**Logger.** `DotNetConsoleLogger.Initialize` is removed. Delete the call in `Program.cs`. The package loads the `NLog` section itself, also from the providers of `ConfigureAppConfiguration`. If your `Program.cs` loads NLog itself, for example with `LogManager.Setup().LoadConfigurationFromSection(...)`, replace it with `DotNetConsoleLogger.Log`, as the example in [Getting Started](#getting-started) shows. Only then does the dependency check load no NLog configuration.
+**Logger.** Version 7.0 removes `DotNetConsoleLogger.Initialize`. Delete the call in `Program.cs`. The package loads the `NLog` section itself, also from the providers of `ConfigureAppConfiguration`. If your `Program.cs` loads NLog itself, for example with `LogManager.Setup().LoadConfigurationFromSection(...)`, replace it with `DotNetConsoleLogger.Log`, as the example in [Getting Started](#getting-started) shows. Only then does the dependency check load no NLog configuration.
 
 **Environment of the check.** The check runs in the environment of the run, not in `Development`. In an image build without `DOTNET_ENVIRONMENT`, it now validates the registrations of `Production`. If your composition root registers other services in `Development`, the check result can change.
 
 **What runs during the check.** The check applies no delegate of `ConfigureAppConfiguration` and loads no NLog configuration. If your composition root needs a value from such a provider, the check now fails. Put a value that is not secret in `appsettings.json`.
 
-**End of the check.** During a check, `Build()` does not return: it ends the process with exit code 0 or 1. Code after `Build()` does not run during a check. The public type `NoOperationConsole` is removed.
+**End of the check.** During a check, `Build()` does not return: it ends the process with exit code 0 or 1. Code after `Build()` does not run during a check. Version 7.0 removes the public type `NoOperationConsole`.
 
 **Reserved word.** `check-deps` must be the only argument. A line such as `check-deps --environment Production` now fails with exit code 1. Set the environment with `DOTNET_ENVIRONMENT`.
 

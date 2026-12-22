@@ -6,15 +6,17 @@
     using System.IO;
     using System.Reflection;
     using Csag.DotNet.Console.UnitTests.Fakes;
+    using Csag.DotNet.Console.UnitTests.Spies;
     using Csag.DotNet.Console.UnitTests.Stubs;
     using Microsoft.Extensions.Configuration;
+    using Microsoft.Extensions.DependencyInjection;
     using NLog;
     using NLog.Targets;
     using Shouldly;
     using Xunit;
 
     /// <summary>
-    /// Tests for the logger that the package sets up. NLog has one configuration for each process, so these tests do not run in parallel.
+    /// Tests for the logger that the package configures. NLog has one configuration for each process, so these tests do not run in parallel.
     /// </summary>
     [Collection("Non-Parallel Tests")]
     public sealed class DotNetConsoleLoggerTests : IDisposable
@@ -79,7 +81,7 @@
         }
 
         /// <summary>
-        /// Given a local NLog target type that does not exist, when the builder is created, then the logger falls back to the console.
+        /// Given a local NLog target type that does not exist, when the builder is created, then the logger writes to the console.
         /// </summary>
         [Fact]
         public void GivenUnknownNLogTargetInLocalConfiguration_WhenBuilderIsCreated_ThenLoggerWritesToConsole()
@@ -99,8 +101,29 @@
         }
 
         /// <summary>
+        /// Given a local NLog target that fails on initialization, when the builder is created, then the logger replaces the configuration
+        /// with the console. A failed load can leave the target in the active configuration, where it drops each message.
+        /// </summary>
+        [Fact]
+        public void GivenFailingNLogTargetInLocalConfiguration_WhenBuilderIsCreated_ThenLoggerWritesToConsole()
+        {
+            // Arrange
+            this.SetEnvironmentVariables(BrokenTargetSettings("FailingOnInitialize", "NLog__"));
+
+            // Act
+            var output = CaptureConsole(() =>
+            {
+                CreateBuilder();
+                DotNetConsoleLogger.Log.Info(CultureInfo.InvariantCulture, "{0}", "visible after failed load");
+            });
+
+            // Assert
+            output.ShouldContain("visible after failed load");
+        }
+
+        /// <summary>
         /// Given an NLog target from a configuration provider that fails on initialization, when the console is built,
-        /// then the build does not fail and the logger falls back to the console.
+        /// then the build does not fail and the logger writes to the console.
         /// </summary>
         [Fact]
         public void GivenFailingNLogTargetFromConfigurationProvider_WhenConsoleIsBuilt_ThenLoggerWritesToConsole()
@@ -128,6 +151,7 @@
         {
             var builder = DotNetConsole.CreateBuilderWithReference(Assembly.GetAssembly(typeof(DefaultCommand))!, []);
             builder.Services.AddUnitTestStubs();
+            builder.Services.AddSingleton<IUnitTestLogger, UnitTestLogger>();
             return builder;
         }
 

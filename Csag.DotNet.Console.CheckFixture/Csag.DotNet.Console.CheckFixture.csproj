@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!-- An application that the integration tests run as a process. Environment variables switch its
-       registrations and its configuration, so each test sets up the case it needs. -->
+       registrations and its configuration, so each test selects the case it needs. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFrameworks>net8.0;net10.0</TargetFrameworks>

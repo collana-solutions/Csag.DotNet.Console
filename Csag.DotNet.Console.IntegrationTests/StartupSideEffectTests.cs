@@ -50,15 +50,17 @@
         }
 
         /// <summary>
-        /// Given an NLog target that cannot be created and throwConfigExceptions, when the dependency check runs, then it passes,
-        /// because the check loads no NLog configuration.
+        /// Given an NLog target that cannot be created or that fails on initialization, and throwConfigExceptions,
+        /// when the dependency check runs, then it passes, because the check loads no NLog configuration.
         /// </summary>
-        /// <returns>The <see cref="Task"/>.</returns>
-        [Fact]
-        public async Task GivenBrokenNLogTarget_WhenCheckRuns_ThenExitCodeIsZero()
+        /// <param name="environmentName">The environment whose settings file holds the broken NLog configuration.</param>
+        [Theory]
+        [InlineData("UnknownLogTarget")]
+        [InlineData("FailingLogTarget")]
+        public async Task GivenBrokenNLogTarget_WhenCheckRuns_ThenExitCodeIsZero(string environmentName)
         {
             // Arrange
-            var environment = new Dictionary<string, string?> { ["DOTNET_ENVIRONMENT"] = "BrokenLogging" };
+            var environment = new Dictionary<string, string?> { ["DOTNET_ENVIRONMENT"] = environmentName };
 
             // Act
             var result = await FixtureProcess.RunAsync(["check-deps"], environment);
@@ -86,11 +88,12 @@
         }
 
         /// <summary>
-        /// Given application code that logs before the builder exists, when the application runs, then the message appears and nothing fails.
+        /// Given application code that logs before the builder exists, when the dependency check runs, then the message goes to stderr
+        /// and stdout keeps the single line of the check.
         /// </summary>
         /// <returns>The <see cref="Task"/>.</returns>
         [Fact]
-        public async Task GivenLogBeforeBuilderExists_WhenApplicationRuns_ThenMessageAppears()
+        public async Task GivenLogBeforeBuilderExists_WhenCheckRuns_ThenMessageGoesToStandardError()
         {
             // Arrange
             var environment = new Dictionary<string, string?> { ["FIXTURE_LOG_BEFORE_BUILDER"] = "true" };
@@ -100,7 +103,27 @@
 
             // Assert
             result.ExitCode.ShouldBe(0, result.ToString());
+            result.StandardError.ShouldContain("fixture: logged before the builder exists", Case.Sensitive, result.ToString());
+            result.StandardOutputLines.ShouldHaveSingleItem(result.ToString());
+        }
+
+        /// <summary>
+        /// Given application code that logs before the builder exists, when a command runs, then the message appears and nothing fails.
+        /// </summary>
+        /// <returns>The <see cref="Task"/>.</returns>
+        [Fact]
+        public async Task GivenLogBeforeBuilderExists_WhenCommandRuns_ThenMessageAppears()
+        {
+            // Arrange
+            var environment = new Dictionary<string, string?> { ["FIXTURE_LOG_BEFORE_BUILDER"] = "true" };
+
+            // Act
+            var result = await FixtureProcess.RunAsync(["echo", "hello"], environment);
+
+            // Assert
+            result.ExitCode.ShouldBe(0, result.ToString());
             result.StandardOutput.ShouldContain("fixture: logged before the builder exists", Case.Sensitive, result.ToString());
+            result.StandardOutput.ShouldContain("fixture: echo hello", Case.Sensitive, result.ToString());
         }
     }
 }

@@ -24,26 +24,26 @@
             builder.Services.AddTransient<IClock, SystemClock>();
 
             // A delegate that fails like a secret provider without credentials.
-            if (IsSet("FIXTURE_THROWING_CONFIGURATION_DELEGATE"))
+            if (IsEnabled("FIXTURE_THROWING_CONFIGURATION_DELEGATE"))
             {
                 builder.ConfigureAppConfiguration((_, _) => throw new InvalidOperationException("fixture: the secret provider is not reachable"));
             }
 
             // Like a composition root that needs a value from the local configuration.
-            if (IsSet("FIXTURE_REQUIRE_LOCAL_SETTINGS"))
+            if (IsEnabled("FIXTURE_REQUIRE_LOCAL_SETTINGS"))
             {
                 RequireSetting(builder, "Fixture:BaseSetting");
                 RequireSetting(builder, "Fixture:OverlaySetting");
             }
 
-            if (IsSet("FIXTURE_THROW_IN_STARTUP"))
+            if (IsEnabled("FIXTURE_THROW_IN_STARTUP"))
             {
                 throw new InvalidOperationException("fixture: the composition root failed");
             }
 
             // FIXTURE_REGISTRATION selects broken registrations, separated by commas. FIXTURE_REGISTRATION_ENVIRONMENT limits them to one environment.
-            var onlyIn = Environment.GetEnvironmentVariable("FIXTURE_REGISTRATION_ENVIRONMENT");
-            if (!string.IsNullOrEmpty(onlyIn) && !string.Equals(onlyIn, builder.Environment.EnvironmentName, StringComparison.Ordinal))
+            var registrationEnvironment = Environment.GetEnvironmentVariable("FIXTURE_REGISTRATION_ENVIRONMENT");
+            if (!string.IsNullOrEmpty(registrationEnvironment) && !string.Equals(registrationEnvironment, builder.Environment.EnvironmentName, StringComparison.Ordinal))
             {
                 return;
             }
@@ -53,6 +53,16 @@
             {
                 AddBrokenRegistration(builder.Services, registration);
             }
+        }
+
+        /// <summary>
+        /// Determines whether an environment variable has the value <c>true</c>.
+        /// </summary>
+        /// <param name="name">The name of the variable.</param>
+        /// <returns><c>true</c> if the variable is set; otherwise, <c>false</c>.</returns>
+        public static bool IsEnabled(string name)
+        {
+            return string.Equals(Environment.GetEnvironmentVariable(name), "true", StringComparison.OrdinalIgnoreCase);
         }
 
         /// <summary>
@@ -66,16 +76,6 @@
             {
                 throw new InvalidOperationException($"fixture: the setting '{key}' is missing");
             }
-        }
-
-        /// <summary>
-        /// Determines whether an environment variable has the value <c>true</c>.
-        /// </summary>
-        /// <param name="name">The name of the variable.</param>
-        /// <returns><c>true</c> if the variable is set; otherwise, <c>false</c>.</returns>
-        private static bool IsSet(string name)
-        {
-            return string.Equals(Environment.GetEnvironmentVariable(name), "true", StringComparison.OrdinalIgnoreCase);
         }
 
         /// <summary>
@@ -98,6 +98,8 @@
                     services.AddScoped<ScopedSession>();
                     services.AddSingleton<SingletonCache>();
                     break;
+                default:
+                    throw new ArgumentException($"fixture: '{registration}' is no kind of broken registration.", nameof(registration));
             }
         }
     }

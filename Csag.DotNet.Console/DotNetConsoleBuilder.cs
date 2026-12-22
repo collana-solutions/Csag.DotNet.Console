@@ -45,15 +45,16 @@
         /// </summary>
         /// <param name="hostBuilder">The host builder.</param>
         /// <param name="commandLineParserResult">The command line parser result, or <c>null</c> for a dependency check.</param>
+        /// <param name="checkDependencies">If set to <c>true</c>, the builder is for a dependency check.</param>
         /// <param name="environment">The environment.</param>
         /// <param name="configurationBuilder">The initial configuration builder.</param>
-        internal DotNetConsoleBuilder(IHostBuilder hostBuilder, ParserResult<object>? commandLineParserResult, IHostEnvironment environment, IConfigurationBuilder configurationBuilder)
+        internal DotNetConsoleBuilder(IHostBuilder hostBuilder, ParserResult<object>? commandLineParserResult, bool checkDependencies, IHostEnvironment environment, IConfigurationBuilder configurationBuilder)
         {
             ArgumentNullException.ThrowIfNull(configurationBuilder);
 
             this.hostBuilder = hostBuilder;
             this.commandLineParserResult = commandLineParserResult;
-            this.checkDependencies = commandLineParserResult is null;
+            this.checkDependencies = checkDependencies;
             this.Environment = environment;
 
             var hostBuilderContext = new HostBuilderContext(new Dictionary<object, object>())
@@ -152,7 +153,7 @@
             // A dependency check loads no NLog configuration, so a logging target cannot fail the check.
             if (checkDependencies)
             {
-                DotNetConsoleLogger.UseConsole();
+                DotNetConsoleLogger.UseConsole(standardError: true);
             }
             else
             {
@@ -164,7 +165,7 @@
 
             // The argument parser does not see the reserved word, so it reports no unknown verb during a check.
             var parsedArguments = checkDependencies ? null : CommandLineProcessor.ParseArguments(assembly, verbTypes, args);
-            var consoleBuilder = new DotNetConsoleBuilder(builder, parsedArguments, environment, configBuilder);
+            var consoleBuilder = new DotNetConsoleBuilder(builder, parsedArguments, checkDependencies, environment, configBuilder);
 
             // Apply any custom configuration delegates that will be added later via ConfigureAppConfiguration
             builder.ConfigureAppConfiguration((context, configBuilder) =>

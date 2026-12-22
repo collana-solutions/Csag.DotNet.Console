@@ -5,6 +5,7 @@
     using System.Diagnostics;
     using System.IO;
     using System.Linq;
+    using System.Threading;
     using System.Threading.Tasks;
 
     /// <summary>
@@ -54,8 +55,17 @@
             var standardOutput = process.StandardOutput.ReadToEndAsync();
             var standardError = process.StandardError.ReadToEndAsync();
 
-            using var cancellation = new System.Threading.CancellationTokenSource(Timeout);
-            await process.WaitForExitAsync(cancellation.Token);
+            using var cancellation = new CancellationTokenSource(Timeout);
+            try
+            {
+                await process.WaitForExitAsync(cancellation.Token);
+            }
+            catch (OperationCanceledException)
+            {
+                // A fixture that does not end must not outlive the test run.
+                process.Kill(entireProcessTree: true);
+                throw new TimeoutException($"The fixture did not end within {Timeout}.");
+            }
 
             return new FixtureResult(process.ExitCode, await standardOutput, await standardError);
         }

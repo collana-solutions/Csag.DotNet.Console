@@ -16,7 +16,7 @@
         /// <returns>The <see cref="Task"/>.</returns>
         public static async Task Main(string[] args)
         {
-            if (string.Equals(Environment.GetEnvironmentVariable("FIXTURE_LOG_BEFORE_BUILDER"), "true", StringComparison.OrdinalIgnoreCase))
+            if (FixtureSetup.IsEnabled("FIXTURE_LOG_BEFORE_BUILDER"))
             {
                 DotNetConsoleLogger.Log.Info(CultureInfo.InvariantCulture, "{0}", "fixture: logged before the builder exists");
             }
