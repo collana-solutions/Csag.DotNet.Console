@@ -241,7 +241,7 @@ check-deps: Error while validating the service descriptor 'ServiceType: MyApp.IR
 
 - **Target frameworks.** The package does not support `net6.0` any more.
 - **Package versions.** If your project references a `Microsoft.Extensions.*` package directly, remove that reference or use a later version. If the direct version is too old, the restore fails with `NU1605`.
-- **Logger.** Delete the call of `DotNetConsoleLogger.Initialize`. If `Program.cs` loads NLog itself, use `DotNetConsoleLogger.Log`.
+- **Logger.** Delete the call of `DotNetConsoleLogger.Initialize` and your own NLog setup, for example `LogManager.Setup().LoadConfigurationFromSection(...)`. Log with `DotNetConsoleLogger.Log` and end with `DotNetConsoleLogger.Shutdown()`. The package loads the `NLog` section, and `Build()` replaces a configuration that your code sets before it.
 - **Environment.** The check uses the environment of the run, not `Development`.
 - **Skipped startup code.** The check skips the delegates of `ConfigureAppConfiguration` and NLog. If your composition root needs a value from such a provider, put a value that is not secret in `appsettings.json`.
 - **`Build()`.** During a check, `Build()` ends the process. Version 7.0 removes `NoOperationConsole`.
