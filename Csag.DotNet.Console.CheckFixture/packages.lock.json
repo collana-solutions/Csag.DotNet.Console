@@ -303,17 +303,17 @@
       },
       "NLog": {
         "type": "Transitive",
-        "resolved": "5.3.4",
-        "contentHash": "gLy7+O1hEYJXIlcTr1/VWjGXrZTQFZzYNO18IWasD64pNwz0BreV+nHLxWKXWZzERRzoKnsk2XYtwLkTVk7J1A=="
+        "resolved": "6.2.2",
+        "contentHash": "Hoxigm/d7wY/+y4y2ILF2ERSojhxgLd8ASBZQbrnm52jB5NHkF4AWW5tZzMxJ/HTOp0bLwClGOokrA31iSXuMA=="
       },
       "NLog.Extensions.Logging": {
         "type": "Transitive",
-        "resolved": "5.3.15",
-        "contentHash": "BSCkfWjaTesw4/k8Ujj3YdqtDzd2iCRYIOwoHume7aaJFz4/gLbemA5MLgkAwtCxcd8nGBGfaEkeIzQPGxArLg==",
+        "resolved": "6.3.0",
+        "contentHash": "ZTgiFC5LrNp32CrgqfOf2CIQmfIVEh2/E2IknNu1c/AofW/Gi7J+rEpIa7yAJoH+BTb1RX13D3XZ4HB0LKzT5A==",
         "dependencies": {
-          "Microsoft.Extensions.Configuration.Abstractions": "8.0.0",
-          "Microsoft.Extensions.Logging": "8.0.0",
-          "NLog": "5.3.4"
+          "Microsoft.Extensions.Configuration.Abstractions": "10.0.0",
+          "Microsoft.Extensions.Logging": "10.0.0",
+          "NLog": "6.2.2"
         }
       },
       "Scrutor": {
@@ -354,8 +354,8 @@
           "Microsoft.Extensions.Hosting": "[10.0.*, )",
           "Microsoft.Extensions.Logging": "[10.0.*, )",
           "Microsoft.Extensions.Logging.Configuration": "[10.0.*, )",
-          "NLog": "[5.3.4, )",
-          "NLog.Extensions.Logging": "[5.3.15, )",
+          "NLog": "[6.2.2, )",
+          "NLog.Extensions.Logging": "[6.3.0, )",
           "Scrutor": "[6.1.0, )"
         }
       }
@@ -661,17 +661,17 @@
       },
       "NLog": {
         "type": "Transitive",
-        "resolved": "5.3.4",
-        "contentHash": "gLy7+O1hEYJXIlcTr1/VWjGXrZTQFZzYNO18IWasD64pNwz0BreV+nHLxWKXWZzERRzoKnsk2XYtwLkTVk7J1A=="
+        "resolved": "6.2.2",
+        "contentHash": "Hoxigm/d7wY/+y4y2ILF2ERSojhxgLd8ASBZQbrnm52jB5NHkF4AWW5tZzMxJ/HTOp0bLwClGOokrA31iSXuMA=="
       },
       "NLog.Extensions.Logging": {
         "type": "Transitive",
-        "resolved": "5.3.15",
-        "contentHash": "BSCkfWjaTesw4/k8Ujj3YdqtDzd2iCRYIOwoHume7aaJFz4/gLbemA5MLgkAwtCxcd8nGBGfaEkeIzQPGxArLg==",
+        "resolved": "6.3.0",
+        "contentHash": "ZTgiFC5LrNp32CrgqfOf2CIQmfIVEh2/E2IknNu1c/AofW/Gi7J+rEpIa7yAJoH+BTb1RX13D3XZ4HB0LKzT5A==",
         "dependencies": {
           "Microsoft.Extensions.Configuration.Abstractions": "8.0.0",
           "Microsoft.Extensions.Logging": "8.0.0",
-          "NLog": "5.3.4"
+          "NLog": "6.2.2"
         }
       },
       "Scrutor": {
@@ -712,8 +712,8 @@
           "Microsoft.Extensions.Hosting": "[8.0.*, )",
           "Microsoft.Extensions.Logging": "[8.0.*, )",
           "Microsoft.Extensions.Logging.Configuration": "[8.0.*, )",
-          "NLog": "[5.3.4, )",
-          "NLog.Extensions.Logging": "[5.3.15, )",
+          "NLog": "[6.2.2, )",
+          "NLog.Extensions.Logging": "[6.3.0, )",
           "Scrutor": "[6.1.0, )"
         }
       }
