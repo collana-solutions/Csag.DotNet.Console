@@ -22,11 +22,7 @@
         {
             verbTypes ??= GetAvailableVerbTypes(assembly);
 
-            // Skip strict verb matching for special commands like check-deps
-            if (!IsCheckDependenciesRequest(args))
-            {
-                CheckStrictVerbMatching(args, verbTypes);
-            }
+            CheckStrictVerbMatching(args, verbTypes);
 
             // Check if any verb type is marked for custom argument parsing
             // This supports customers who manually parse arguments in their command
@@ -41,16 +37,6 @@
             }
 
             return Parser.Default.ParseArguments(args, verbTypes);
-        }
-
-        /// <summary>
-        /// Determines if the command line arguments represent a check dependencies request.
-        /// </summary>
-        /// <param name="args">The command line arguments.</param>
-        /// <returns>True if this is a check dependencies request, false otherwise.</returns>
-        public static bool IsCheckDependenciesRequest(string[] args)
-        {
-            return args.Length == 1 && string.Equals(args[0], "check-deps", StringComparison.OrdinalIgnoreCase);
         }
 
         /// <summary>

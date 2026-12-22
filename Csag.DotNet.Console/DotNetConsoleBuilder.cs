@@ -21,9 +21,9 @@
         private readonly IHostBuilder hostBuilder;
 
         /// <summary>
-        /// The command line parser result
+        /// The command line parser result. It is <c>null</c> during a dependency check, because the parser does not see the reserved word.
         /// </summary>
-        private readonly ParserResult<object> commandLineParserResult;
+        private readonly ParserResult<object>? commandLineParserResult;
 
         /// <summary>
         /// The service collection
@@ -38,21 +38,23 @@
         /// <summary>
         /// Run only to check dependencies.
         /// </summary>
-        private bool checkDependencies;
+        private readonly bool checkDependencies;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="DotNetConsoleBuilder"/> class.
         /// </summary>
         /// <param name="hostBuilder">The host builder.</param>
-        /// <param name="commandLineParserResult">The command line parser result.</param>
+        /// <param name="commandLineParserResult">The command line parser result, or <c>null</c> for a dependency check.</param>
+        /// <param name="checkDependencies">If set to <c>true</c>, the builder is for a dependency check.</param>
         /// <param name="environment">The environment.</param>
         /// <param name="configurationBuilder">The initial configuration builder.</param>
-        internal DotNetConsoleBuilder(IHostBuilder hostBuilder, ParserResult<object> commandLineParserResult, IHostEnvironment environment, IConfigurationBuilder configurationBuilder)
+        internal DotNetConsoleBuilder(IHostBuilder hostBuilder, ParserResult<object>? commandLineParserResult, bool checkDependencies, IHostEnvironment environment, IConfigurationBuilder configurationBuilder)
         {
             ArgumentNullException.ThrowIfNull(configurationBuilder);
 
             this.hostBuilder = hostBuilder;
             this.commandLineParserResult = commandLineParserResult;
+            this.checkDependencies = checkDependencies;
             this.Environment = environment;
 
             var hostBuilderContext = new HostBuilderContext(new Dictionary<object, object>())
@@ -81,17 +83,26 @@
 
         /// <summary>
         /// Adds a delegate for configuring additional configuration sources for the application.
+        /// A dependency check applies no delegate, so a source with side effects (for example a secret provider) does not run during a check.
         /// </summary>
         /// <param name="configureDelegate">The delegate for configuring the configuration builder.</param>
         /// <returns>The <see cref="DotNetConsoleBuilder"/>.</returns>
         public DotNetConsoleBuilder ConfigureAppConfiguration(Action<HostBuilderContext, IConfigurationBuilder> configureDelegate)
         {
+            ArgumentNullException.ThrowIfNull(configureDelegate);
+
+            if (this.checkDependencies)
+            {
+                return this;
+            }
+
             this.configurationManager.AddConfigurationDelegate(configureDelegate);
             return this;
         }
 
         /// <summary>
-        /// Builds this instance.
+        /// Builds this instance. During a dependency check, this method does not return: it validates the
+        /// registrations, writes the result, and ends the process with exit code 0 (valid) or 1 (not valid).
         /// </summary>
         /// <returns>The <see cref="DotNetConsole"/>.</returns>
         public IDotNetConsole Build()
@@ -107,16 +118,12 @@
 
             if (this.checkDependencies)
             {
-                // Use development environment before building because that's where ValidateScopes and ValidateOnBuild are enabled.
-                this.hostBuilder.UseEnvironment("Development");
-                this.hostBuilder.Build();
-
-                // If build was successful and did not throw an exception, return a console that does nothing and then terminates.
-                return new NoOperationConsole();
+                // The check ends the process here, so no application code after Build runs during a check.
+                DependencyCheck.ExitProcess(DependencyCheck.Run(this.hostBuilder, System.Console.Out, System.Console.Error));
             }
 
             var host = this.hostBuilder.Build();
-            return new DotNetConsole(host, this.commandLineParserResult);
+            return new DotNetConsole(host, this.commandLineParserResult ?? throw new InvalidOperationException("The command line arguments are not parsed."));
         }
 
         /// <summary>
@@ -130,16 +137,35 @@
         /// </returns>
         internal static DotNetConsoleBuilder CreateBuilderInternal(Assembly assembly, Type[]? verbTypes, string[] args)
         {
+            // The reserved word must be the only argument. Each other use ends the run before any command can run.
+            var checkDependencies = DependencyCheck.IsRequested(args);
+            if (checkDependencies && !DependencyCheck.IsValidRequest(args))
+            {
+                DependencyCheck.ExitProcess(DependencyCheck.ReportInvalidRequest(System.Console.Error));
+            }
+
             // Create configuration and environment instances that are only valid before the host is built.
             // We want to expose these as read-only properties in the DotNetConsoleBuilder.
             var environment = DotNetConsoleDefaults.CreateConsoleEnvironment(args);
             var configBuilder = DotNetConsoleDefaults.CreateConsoleConfigurationBuilder(assembly, args, environment);
 
-            // Create a HostBuilder
-            var builder = ConsoleHostBuilderConfigurator.CreateConfiguredHostBuilder(assembly, args, environment);
+            // The logger is ready before the host builder and the argument parser, so the application can log their errors.
+            // A dependency check loads no NLog configuration, so a logging target cannot fail the check.
+            if (checkDependencies)
+            {
+                DotNetConsoleLogger.UseConsole(standardError: true);
+            }
+            else
+            {
+                DotNetConsoleLogger.Load(configBuilder.Build());
+            }
 
-            var parsedArguments = CommandLineProcessor.ParseArguments(assembly, verbTypes, args);
-            var consoleBuilder = new DotNetConsoleBuilder(builder, parsedArguments, environment, configBuilder);
+            // Create a HostBuilder
+            var builder = ConsoleHostBuilderConfigurator.CreateConfiguredHostBuilder(assembly, args, environment, checkDependencies);
+
+            // The argument parser does not see the reserved word, so it reports no unknown verb during a check.
+            var parsedArguments = checkDependencies ? null : CommandLineProcessor.ParseArguments(assembly, verbTypes, args);
+            var consoleBuilder = new DotNetConsoleBuilder(builder, parsedArguments, checkDependencies, environment, configBuilder);
 
             // Apply any custom configuration delegates that will be added later via ConfigureAppConfiguration
             builder.ConfigureAppConfiguration((context, configBuilder) =>
@@ -150,12 +176,6 @@
                     configureDelegate(context, configBuilder);
                 }
             });
-
-            if (CommandLineProcessor.IsCheckDependenciesRequest(args))
-            {
-                consoleBuilder.checkDependencies = true;
-                return consoleBuilder;
-            }
 
             return consoleBuilder;
         }

@@ -4,7 +4,6 @@
     using System.Collections.Generic;
     using System.Reflection;
     using Csag.DotNet.Console.UnitTests.Fakes;
-    using Csag.DotNet.Console.UnitTests.Stubs;
     using Microsoft.Extensions.Configuration;
     using Microsoft.Extensions.DependencyInjection;
     using Microsoft.Extensions.Hosting;
@@ -16,11 +15,6 @@
     /// </summary>
     public class DotNetConsoleBuilderTests
     {
-        /// <summary>
-        /// The argument string for the internal check-deps command
-        /// </summary>
-        private const string CheckDependenciesArgumentString = "check-deps";
-
         /// <summary>
         /// Given a mistyped verb, when a default verb is defined, then should throw on console building.
         /// </summary>
@@ -96,24 +90,6 @@
 
             // Assert
             Should.NotThrow(() => DotNetConsole.CreateBuilderWithReference(servicesAssembly, verbTypes, args.Split(" ")));
-        }
-
-        /// <summary>
-        /// Given the check-deps builder, when registration is missing, then should throw on console building.
-        /// </summary>
-        [Fact]
-        public void GivenCheckDependenciesCommand_WhenRegistrationIsMissing_ThenShouldThrow()
-        {
-            // Arrange
-            var builder = DotNetConsole.CreateBuilderWithReference(Assembly.GetAssembly(typeof(DefaultCommand))!, [CheckDependenciesArgumentString]);
-
-            // Intentionally only registering the transient service and not the scoped and singleton services.
-            builder.Services.AddTransient<ITransientServiceStub, TransientServiceStub>();
-
-            // Act
-
-            // Assert
-            Should.Throw(() => builder.Build(), typeof(AggregateException));
         }
 
         /// <summary>
