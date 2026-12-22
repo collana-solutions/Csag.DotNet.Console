@@ -34,6 +34,10 @@
                     // A dependency check loads no NLog configuration, so a logging target cannot fail the check.
                     if (!checkDependencies)
                     {
+                        // The configuration of the host includes the providers of the application, which the first setup of the
+                        // logger could not see. The logger loads it here, before the host creates its NLog provider. The provider
+                        // then uses the active configuration and does not load the section again.
+                        DotNetConsoleLogger.Load(context.Configuration);
                         logging.AddNLog(context.Configuration);
                     }
                 })

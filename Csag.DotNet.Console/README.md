@@ -56,8 +56,7 @@ namespace Csag.DotNet.Console.Demo
             try
             {
                 var builder = DotNetConsole.CreateDefaultBuilder(args);
-                DotNetConsoleLogger.Initialize(builder.Configuration);
-                
+
                 var startup = new Startup(builder.Environment, builder.Configuration);
                 startup.ConfigureServices(builder.Services);
 
@@ -78,6 +77,13 @@ namespace Csag.DotNet.Console.Demo
     }
 }
 ```
+
+The package sets up the logger, so `Program.cs` has no line for it. `DotNetConsoleLogger.Log` works at each point of `Main`, also in the `catch` block when `CreateDefaultBuilder` throws:
+
+- `CreateDefaultBuilder` loads the `NLog` section of the local configuration: `appsettings.json`, the file of the environment, environment variables and the command line.
+- `Build()` loads the `NLog` section again from the complete configuration, which includes the providers that you add with `ConfigureAppConfiguration`.
+- If a configuration cannot be loaded, for example because a target has no credentials, the logger writes to the console and reports the error there. The application continues.
+- Before `CreateDefaultBuilder`, the logger writes to the console.
 
 ```csharp
 // Startup.cs

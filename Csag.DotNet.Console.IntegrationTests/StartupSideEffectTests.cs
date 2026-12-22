@@ -84,5 +84,23 @@
             result.ExitCode.ShouldNotBe(0, result.ToString());
             result.StandardError.ShouldContain("fixture: the composition root failed", Case.Sensitive, result.ToString());
         }
+
+        /// <summary>
+        /// Given application code that logs before the builder exists, when the application runs, then the message appears and nothing fails.
+        /// </summary>
+        /// <returns>The <see cref="Task"/>.</returns>
+        [Fact]
+        public async Task GivenLogBeforeBuilderExists_WhenApplicationRuns_ThenMessageAppears()
+        {
+            // Arrange
+            var environment = new Dictionary<string, string?> { ["FIXTURE_LOG_BEFORE_BUILDER"] = "true" };
+
+            // Act
+            var result = await FixtureProcess.RunAsync(["check-deps"], environment);
+
+            // Assert
+            result.ExitCode.ShouldBe(0, result.ToString());
+            result.StandardOutput.ShouldContain("fixture: logged before the builder exists", Case.Sensitive, result.ToString());
+        }
     }
 }

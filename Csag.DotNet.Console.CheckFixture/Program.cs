@@ -1,6 +1,7 @@
 ﻿namespace Csag.DotNet.Console.CheckFixture
 {
     using System;
+    using System.Globalization;
     using System.Threading.Tasks;
 
     /// <summary>
@@ -15,6 +16,11 @@
         /// <returns>The <see cref="Task"/>.</returns>
         public static async Task Main(string[] args)
         {
+            if (string.Equals(Environment.GetEnvironmentVariable("FIXTURE_LOG_BEFORE_BUILDER"), "true", StringComparison.OrdinalIgnoreCase))
+            {
+                DotNetConsoleLogger.Log.Info(CultureInfo.InvariantCulture, "{0}", "fixture: logged before the builder exists");
+            }
+
             var builder = DotNetConsole.CreateDefaultBuilder(args);
             FixtureSetup.Configure(builder);
 

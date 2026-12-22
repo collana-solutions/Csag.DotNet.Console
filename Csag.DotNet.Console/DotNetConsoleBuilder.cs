@@ -148,6 +148,17 @@
             var environment = DotNetConsoleDefaults.CreateConsoleEnvironment(args);
             var configBuilder = DotNetConsoleDefaults.CreateConsoleConfigurationBuilder(assembly, args, environment);
 
+            // The logger is ready before the host builder and the argument parser, so the application can log their errors.
+            // A dependency check loads no NLog configuration, so a logging target cannot fail the check.
+            if (checkDependencies)
+            {
+                DotNetConsoleLogger.UseConsole();
+            }
+            else
+            {
+                DotNetConsoleLogger.Load(configBuilder.Build());
+            }
+
             // Create a HostBuilder
             var builder = ConsoleHostBuilderConfigurator.CreateConfiguredHostBuilder(assembly, args, environment, checkDependencies);
 
