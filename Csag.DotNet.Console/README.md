@@ -8,7 +8,7 @@ Csag.DotNet.Console is a library for building .NET console applications. It uses
 This project works for simple CLI tools as well as longer-running console services, and supports cancellation tokens, configuration from JSON, environment variables, or command-line arguments.
 
 > [!NOTE]
-> Up to version 5.0.1 this package was published as `Neolution.DotNet.Console`. To switch, follow [Migrate from Neolution.DotNet.Console to Csag.DotNet.Console](https://github.com/collana-solutions/Csag.DotNet.Console/blob/main/docs/migration/6.0.md).
+> Up to version 5.0.1 this package was published as `Neolution.DotNet.Console`. To switch, follow [Migrate from Neolution.DotNet.Console 5 to Csag.DotNet.Console 6](https://github.com/collana-solutions/Csag.DotNet.Console/blob/main/docs/migration/50-to-60.md).
 
 ## Features
 
@@ -40,11 +40,11 @@ Install-Package Csag.DotNet.Console
 
 ## Migration Guides
 
-- [Migrate to 7.0](https://github.com/collana-solutions/Csag.DotNet.Console/blob/main/docs/migration/7.0.md)
-- [Migrate from Neolution.DotNet.Console to Csag.DotNet.Console](https://github.com/collana-solutions/Csag.DotNet.Console/blob/main/docs/migration/6.0.md)
-- [Migrate from V3 to V5](https://github.com/collana-solutions/Csag.DotNet.Console/blob/main/docs/migration/5.0.md)
-- [Migrate from V2 to V3](https://github.com/collana-solutions/Csag.DotNet.Console/blob/main/docs/migration/3.0.md)
-- [Migrate from V1 to V2](https://github.com/collana-solutions/Csag.DotNet.Console/blob/main/docs/migration/2.0.md)
+- [Migrate from Csag.DotNet.Console 6 to 7](https://github.com/collana-solutions/Csag.DotNet.Console/blob/main/docs/migration/60-to-70.md)
+- [Migrate from Neolution.DotNet.Console 5 to Csag.DotNet.Console 6](https://github.com/collana-solutions/Csag.DotNet.Console/blob/main/docs/migration/50-to-60.md)
+- [Migrate from Neolution.DotNet.Console 3 to 5](https://github.com/collana-solutions/Csag.DotNet.Console/blob/main/docs/migration/30-to-50.md)
+- [Migrate from Neolution.DotNet.Console 2 to 3](https://github.com/collana-solutions/Csag.DotNet.Console/blob/main/docs/migration/20-to-30.md)
+- [Migrate from Neolution.DotNet.Console 1 to 2](https://github.com/collana-solutions/Csag.DotNet.Console/blob/main/docs/migration/10-to-20.md)
 
 ## Getting Started
 
