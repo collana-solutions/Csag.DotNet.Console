@@ -4,6 +4,7 @@
     using System.Collections.Generic;
     using System.Globalization;
     using System.IO;
+    using System.Linq;
     using System.Reflection;
     using Csag.DotNet.Console.UnitTests.Fakes;
     using Csag.DotNet.Console.UnitTests.Spies;
@@ -81,10 +82,10 @@
         }
 
         /// <summary>
-        /// Given a local NLog target type that does not exist, when the builder is created, then the logger writes to the console.
+        /// Given a local NLog target type that does not exist, when the console is built, then the logger writes each message to the console one time.
         /// </summary>
         [Fact]
-        public void GivenUnknownNLogTargetInLocalConfiguration_WhenBuilderIsCreated_ThenLoggerWritesToConsole()
+        public void GivenUnknownNLogTargetInLocalConfiguration_WhenConsoleIsBuilt_ThenLoggerWritesToConsole()
         {
             // Arrange
             this.SetEnvironmentVariables(BrokenTargetSettings("TargetTypeThatDoesNotExist", "NLog__"));
@@ -92,20 +93,20 @@
             // Act
             var output = CaptureConsole(() =>
             {
-                CreateBuilder();
+                CreateBuilder().Build();
                 DotNetConsoleLogger.Log.Info(CultureInfo.InvariantCulture, "{0}", "visible after fallback");
             });
 
             // Assert
-            output.ShouldContain("visible after fallback");
+            LinesWith(output, "visible after fallback").ShouldBe(1, output);
         }
 
         /// <summary>
-        /// Given a local NLog target that fails on initialization, when the builder is created, then the logger replaces the configuration
+        /// Given a local NLog target that fails on initialization, when the console is built, then the logger replaces the configuration
         /// with the console. A failed load can leave the target in the active configuration, where it drops each message.
         /// </summary>
         [Fact]
-        public void GivenFailingNLogTargetInLocalConfiguration_WhenBuilderIsCreated_ThenLoggerWritesToConsole()
+        public void GivenFailingNLogTargetInLocalConfiguration_WhenConsoleIsBuilt_ThenLoggerWritesToConsole()
         {
             // Arrange
             this.SetEnvironmentVariables(BrokenTargetSettings("FailingOnInitialize", "NLog__"));
@@ -113,12 +114,12 @@
             // Act
             var output = CaptureConsole(() =>
             {
-                CreateBuilder();
+                CreateBuilder().Build();
                 DotNetConsoleLogger.Log.Info(CultureInfo.InvariantCulture, "{0}", "visible after failed load");
             });
 
             // Assert
-            output.ShouldContain("visible after failed load");
+            LinesWith(output, "visible after failed load").ShouldBe(1, output);
         }
 
         /// <summary>
@@ -140,7 +141,7 @@
             });
 
             // Assert
-            output.ShouldContain("visible after failed reload");
+            LinesWith(output, "visible after failed reload").ShouldBe(1, output);
         }
 
         /// <summary>
@@ -201,6 +202,17 @@
         private static IList<string> MemoryTargetLogs(string targetName)
         {
             return LogManager.Configuration?.FindTargetByName<MemoryTarget>(targetName)?.Logs ?? [];
+        }
+
+        /// <summary>
+        /// Counts the lines of a text that contain a message.
+        /// </summary>
+        /// <param name="text">The text.</param>
+        /// <param name="message">The message.</param>
+        /// <returns>The number of lines.</returns>
+        private static int LinesWith(string text, string message)
+        {
+            return text.Split('\n').Count(line => line.Contains(message, StringComparison.Ordinal));
         }
 
         /// <summary>

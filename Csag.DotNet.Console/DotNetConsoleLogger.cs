@@ -4,6 +4,7 @@
     using Csag.DotNet.Console.Internal;
     using Microsoft.Extensions.Configuration;
     using NLog;
+    using NLog.Config;
     using NLog.Extensions.Logging;
 
     /// <summary>
@@ -66,7 +67,13 @@
         internal static void UseConsole(bool standardError)
         {
             const string layout = "${longdate}|${level:uppercase=true}|${logger}|${message:withexception=true}";
-            LogManager.Setup().LoadConfiguration(builder => builder.ForLogger().WriteToConsole(layout, stderr: standardError));
+
+            LogManager.Setup().LoadConfiguration(builder =>
+            {
+                // The builder starts with the active configuration. An empty one replaces it, so that the console rule is the only rule.
+                builder.Configuration = new LoggingConfiguration(builder.LogFactory);
+                builder.ForLogger().WriteToConsole(layout, stderr: standardError);
+            });
         }
     }
 }

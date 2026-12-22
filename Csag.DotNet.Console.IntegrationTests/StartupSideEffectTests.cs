@@ -1,6 +1,8 @@
 ﻿namespace Csag.DotNet.Console.IntegrationTests
 {
+    using System;
     using System.Collections.Generic;
+    using System.Linq;
     using System.Threading.Tasks;
     using Shouldly;
     using Xunit;
@@ -124,6 +126,27 @@
             result.ExitCode.ShouldBe(0, result.ToString());
             result.StandardOutput.ShouldContain("fixture: logged before the builder exists", Case.Sensitive, result.ToString());
             result.StandardOutput.ShouldContain("fixture: echo hello", Case.Sensitive, result.ToString());
+        }
+
+        /// <summary>
+        /// Given application code that logs after the builder exists, when the dependency check runs,
+        /// then the message goes to stderr one time.
+        /// </summary>
+        /// <returns>The <see cref="Task"/>.</returns>
+        [Fact]
+        public async Task GivenLogAfterBuilderExists_WhenCheckRuns_ThenMessageAppearsOneTime()
+        {
+            // Arrange
+            var environment = new Dictionary<string, string?> { ["FIXTURE_LOG_AFTER_BUILDER"] = "true" };
+
+            // Act
+            var result = await FixtureProcess.RunAsync(["check-deps"], environment);
+
+            // Assert
+            result.ExitCode.ShouldBe(0, result.ToString());
+            result.StandardErrorLines
+                .Count(line => line.Contains("fixture: logged after the builder exists", StringComparison.Ordinal))
+                .ShouldBe(1, result.ToString());
         }
 
         /// <summary>
