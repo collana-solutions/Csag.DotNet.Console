@@ -65,20 +65,20 @@ namespace Csag.DotNet.Console.Demo
             }
             catch (Exception ex)
             {
-                DotNetConsole.Logger.Log.Error(ex, "Stopped program because of an unexpected exception");
+                DotNetConsoleLogger.Log.Error(ex, "Stopped program because of an unexpected exception");
                 throw;
             }
             finally
             {
                 // Ensure to flush and stop internal timers/threads before application-exit (Avoid segmentation fault on Linux)
-                DotNetConsole.Logger.Shutdown();
+                DotNetConsoleLogger.Shutdown();
             }
         }
     }
 }
 ```
 
-The package configures the logger, so `Program.cs` needs no setup line. `DotNetConsole.Logger.Log` works everywhere in `Main`:
+The package configures the logger, so `Program.cs` needs no setup line. `DotNetConsoleLogger.Log` works everywhere in `Main`:
 
 - `CreateDefaultBuilder` loads the `NLog` section from the local configuration.
 - `Build()` loads it again, with the providers of `ConfigureAppConfiguration`.
@@ -232,7 +232,7 @@ check-deps: Error while validating the service descriptor 'ServiceType: MyApp.IR
 ### Migrate to 7.0
 
 - **Target frameworks.** The package does not support `net6.0` any more.
-- **Logger.** `DotNetConsoleLogger` is now `DotNetConsole.Logger`. Delete the call of `DotNetConsoleLogger.Initialize`. If `Program.cs` loads NLog itself, use `DotNetConsole.Logger.Log`.
+- **Logger.** Delete the call of `DotNetConsoleLogger.Initialize`. If `Program.cs` loads NLog itself, use `DotNetConsoleLogger.Log`.
 - **Environment.** The check uses the environment of the run, not `Development`.
 - **Skipped startup code.** The check skips the delegates of `ConfigureAppConfiguration` and NLog. If your composition root needs a value from such a provider, put a value that is not secret in `appsettings.json`.
 - **`Build()`.** During a check, `Build()` ends the process. Version 7.0 removes `NoOperationConsole`.

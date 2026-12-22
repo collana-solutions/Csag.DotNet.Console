@@ -13,7 +13,7 @@
     /// <summary>
     /// The console application.
     /// </summary>
-    public partial class DotNetConsole : IDotNetConsole
+    public class DotNetConsole : IDotNetConsole
     {
         /// <summary>
         /// The host
@@ -112,7 +112,7 @@
             {
                 try
                 {
-                    Logger.Log.Info(ex, CultureInfo.InvariantCulture, "Operation was canceled by the user.");
+                    DotNetConsoleLogger.Log.Info(ex, CultureInfo.InvariantCulture, "Operation was canceled by the user.");
                 }
                 catch (Exception)
                 {

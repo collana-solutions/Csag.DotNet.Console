@@ -23,13 +23,13 @@
             }
             catch (Exception ex)
             {
-                DotNetConsole.Logger.Log.Error(ex, "Stopped program because of an unexpected exception");
+                DotNetConsoleLogger.Log.Error(ex, "Stopped program because of an unexpected exception");
                 throw;
             }
             finally
             {
                 // Ensure to flush and stop internal timers/threads before application-exit (Avoid segmentation fault on Linux)
-                DotNetConsole.Logger.Shutdown();
+                DotNetConsoleLogger.Shutdown();
             }
         }
     }
