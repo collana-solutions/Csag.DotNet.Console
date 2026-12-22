@@ -150,6 +150,25 @@
         }
 
         /// <summary>
+        /// Given a configuration without an NLog section, when a command runs, then the console shows messages from the level Info on.
+        /// </summary>
+        /// <returns>The <see cref="Task"/>.</returns>
+        [Fact]
+        public async Task GivenNoNLogSection_WhenCommandRuns_ThenConsoleShowsMessagesFromInfoOn()
+        {
+            // Arrange
+            var environment = new Dictionary<string, string?> { ["FIXTURE_LOG_AFTER_BUILDER"] = "true" };
+
+            // Act
+            var result = await FixtureProcess.RunAsync(["echo", "hello"], environment);
+
+            // Assert
+            result.ExitCode.ShouldBe(0, result.ToString());
+            result.StandardOutput.ShouldContain("fixture: logged after the builder exists", Case.Sensitive, result.ToString());
+            result.StandardOutput.ShouldNotContain("fixture: debug message", Case.Sensitive, result.ToString());
+        }
+
+        /// <summary>
         /// Given an NLog section in the local configuration, when application code logs after the builder exists,
         /// then the message goes to the target of that section.
         /// </summary>

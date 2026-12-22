@@ -82,7 +82,8 @@ The package configures the logger, so `Program.cs` needs no setup line. `DotNetC
 
 - `CreateDefaultBuilder` loads the `NLog` section from the local configuration.
 - `Build()` loads it again, with the providers of `ConfigureAppConfiguration`.
-- If NLog cannot load the section, the logger writes to the console and shows the error.
+- Without an `NLog` section, the logger writes to the console, from the level `Info` on.
+- If NLog cannot load the section, the logger does the same and shows the error.
 - During a dependency check, the logger loads no NLog configuration and writes to stderr.
 
 ```csharp
@@ -244,7 +245,7 @@ check-deps: Error while validating the service descriptor 'ServiceType: MyApp.IR
 - **Target frameworks.** The package does not support `net6.0` any more.
 - **Package versions.** If your project references a `Microsoft.Extensions.*` package directly, remove that reference or use a later version. If the direct version is too old, the restore fails with `NU1605`.
 - **NLog 6.** The `File` target no longer has some options, for example `concurrentWrites` and `enableArchiveFileCompression`. The `Mail`, `Network` and `WebService` targets moved to their own packages. Check your `NLog` section: with `throwConfigExceptions`, a removed option or a missing target makes the load fail, and the logger writes only to the console. See the [major changes of NLog 6](https://nlog-project.org/2025/04/29/nlog-6-0-major-changes.html).
-- **Logger.** Delete the call of `DotNetConsoleLogger.Initialize` and your own NLog setup, for example `LogManager.Setup().LoadConfigurationFromSection(...)`. Log with `DotNetConsoleLogger.Log` and end with `DotNetConsoleLogger.Shutdown()`. The package loads the `NLog` section, and `Build()` replaces a configuration that your code sets before it.
+- **Logger.** Delete the call of `DotNetConsoleLogger.Initialize` and your own NLog setup, for example `LogManager.Setup().LoadConfigurationFromSection(...)`. Log with `DotNetConsoleLogger.Log` and end with `DotNetConsoleLogger.Shutdown()`. The package loads the `NLog` section, and `Build()` replaces a configuration that your code sets before it. Without an `NLog` section, the application now logs to the console from the level `Info` on. Before, it logged nothing.
 - **Environment.** The check uses the environment of the run, not `Development`.
 - **Skipped startup code.** The check skips the delegates of `ConfigureAppConfiguration` and NLog. If your composition root needs a value from such a provider, put a value that is not secret in `appsettings.json`.
 - **`Build()`.** During a check, `Build()` ends the process. Version 7.0 removes `NoOperationConsole`.

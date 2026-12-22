@@ -61,7 +61,7 @@
         }
 
         /// <summary>
-        /// Replaces the NLog configuration with one that writes each message to the console.
+        /// Replaces the NLog configuration with one that writes the messages from the level Info on to the console.
         /// </summary>
         /// <param name="standardError">If set to <c>true</c>, the messages go to stderr, so that stdout keeps only the result of a dependency check.</param>
         internal static void UseConsole(bool standardError)
@@ -72,7 +72,7 @@
             {
                 // The builder starts with the active configuration. An empty one replaces it, so that the console rule is the only rule.
                 builder.Configuration = new LoggingConfiguration(builder.LogFactory);
-                builder.ForLogger().WriteToConsole(layout, stderr: standardError);
+                builder.ForLogger().FilterMinLevel(LogLevel.Info).WriteToConsole(layout, stderr: standardError);
             });
         }
     }

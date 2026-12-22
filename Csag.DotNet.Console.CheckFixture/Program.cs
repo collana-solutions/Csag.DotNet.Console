@@ -27,6 +27,7 @@
             if (FixtureSetup.IsEnabled("FIXTURE_LOG_AFTER_BUILDER"))
             {
                 DotNetConsoleLogger.Log.Info(CultureInfo.InvariantCulture, "{0}", "fixture: logged after the builder exists");
+                DotNetConsoleLogger.Log.Debug(CultureInfo.InvariantCulture, "{0}", "fixture: debug message after the builder exists");
             }
 
             var console = builder.Build();
