@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFrameworks>net8.0;net10.0</TargetFrameworks>
     <IsPackable>false</IsPackable>
     <AssemblyName>Csag.DotNet.Console.UnitTests</AssemblyName>
     <RootNamespace>Csag.DotNet.Console.UnitTests</RootNamespace>
