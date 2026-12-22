@@ -38,7 +38,8 @@ updates:
         update-types: ["version-update:semver-major"]
       - dependency-name: "Microsoft.AspNetCore*"
         update-types: ["version-update:semver-major"]
-      # Scrutor 7 needs Microsoft.Extensions 10, also on net8.0, where the library uses 8.0.
+      # Scrutor 7 requires Microsoft.Extensions 10.0 or later, even for net8.0. The net8.0 build of the
+      # library uses 8.0, so the restore fails. Remove this rule when the library drops net8.0.
       - dependency-name: "Scrutor"
         update-types: ["version-update:semver-major"]
     groups:
