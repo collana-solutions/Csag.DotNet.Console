@@ -82,11 +82,19 @@
 
         /// <summary>
         /// Adds a delegate for configuring additional configuration sources for the application.
+        /// A dependency check applies no delegate, so a source with side effects (for example a secret provider) does not run during a check.
         /// </summary>
         /// <param name="configureDelegate">The delegate for configuring the configuration builder.</param>
         /// <returns>The <see cref="DotNetConsoleBuilder"/>.</returns>
         public DotNetConsoleBuilder ConfigureAppConfiguration(Action<HostBuilderContext, IConfigurationBuilder> configureDelegate)
         {
+            ArgumentNullException.ThrowIfNull(configureDelegate);
+
+            if (this.checkDependencies)
+            {
+                return this;
+            }
+
             this.configurationManager.AddConfigurationDelegate(configureDelegate);
             return this;
         }
@@ -141,7 +149,7 @@
             var configBuilder = DotNetConsoleDefaults.CreateConsoleConfigurationBuilder(assembly, args, environment);
 
             // Create a HostBuilder
-            var builder = ConsoleHostBuilderConfigurator.CreateConfiguredHostBuilder(assembly, args, environment);
+            var builder = ConsoleHostBuilderConfigurator.CreateConfiguredHostBuilder(assembly, args, environment, checkDependencies);
 
             // The argument parser does not see the reserved word, so it reports no unknown verb during a check.
             var parsedArguments = checkDependencies ? null : CommandLineProcessor.ParseArguments(assembly, verbTypes, args);

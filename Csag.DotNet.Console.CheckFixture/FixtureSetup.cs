@@ -23,6 +23,24 @@
 
             builder.Services.AddTransient<IClock, SystemClock>();
 
+            // A delegate that fails like a secret provider without credentials.
+            if (IsSet("FIXTURE_THROWING_CONFIGURATION_DELEGATE"))
+            {
+                builder.ConfigureAppConfiguration((_, _) => throw new InvalidOperationException("fixture: the secret provider is not reachable"));
+            }
+
+            // Like a composition root that needs a value from the local configuration.
+            if (IsSet("FIXTURE_REQUIRE_LOCAL_SETTINGS"))
+            {
+                RequireSetting(builder, "Fixture:BaseSetting");
+                RequireSetting(builder, "Fixture:OverlaySetting");
+            }
+
+            if (IsSet("FIXTURE_THROW_IN_STARTUP"))
+            {
+                throw new InvalidOperationException("fixture: the composition root failed");
+            }
+
             // FIXTURE_REGISTRATION selects broken registrations, separated by commas. FIXTURE_REGISTRATION_ENVIRONMENT limits them to one environment.
             var onlyIn = Environment.GetEnvironmentVariable("FIXTURE_REGISTRATION_ENVIRONMENT");
             if (!string.IsNullOrEmpty(onlyIn) && !string.Equals(onlyIn, builder.Environment.EnvironmentName, StringComparison.Ordinal))
@@ -35,6 +53,29 @@
             {
                 AddBrokenRegistration(builder.Services, registration);
             }
+        }
+
+        /// <summary>
+        /// Throws if the configuration of the builder has no value for the key.
+        /// </summary>
+        /// <param name="builder">The builder.</param>
+        /// <param name="key">The configuration key.</param>
+        private static void RequireSetting(DotNetConsoleBuilder builder, string key)
+        {
+            if (string.IsNullOrEmpty(builder.Configuration[key]))
+            {
+                throw new InvalidOperationException($"fixture: the setting '{key}' is missing");
+            }
+        }
+
+        /// <summary>
+        /// Determines whether an environment variable has the value <c>true</c>.
+        /// </summary>
+        /// <param name="name">The name of the variable.</param>
+        /// <returns><c>true</c> if the variable is set; otherwise, <c>false</c>.</returns>
+        private static bool IsSet(string name)
+        {
+            return string.Equals(Environment.GetEnvironmentVariable(name), "true", StringComparison.OrdinalIgnoreCase);
         }
 
         /// <summary>

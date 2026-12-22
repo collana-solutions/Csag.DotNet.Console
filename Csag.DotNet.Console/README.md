@@ -173,6 +173,17 @@ The command validates:
 - Service lifetimes are properly configured
 - All required dependencies are registered
 
+### What runs during the check
+
+The application code before `Build()` runs as in a normal run, because it adds the registrations. Some startup code has side effects that do not belong in an image build, so the check leaves it out:
+
+- The check applies no delegate of `ConfigureAppConfiguration`. Thus a secret provider, for example Azure Key Vault or Google Secret Manager, does not run.
+- The check loads no NLog configuration. Thus a logging target without credentials cannot fail the check.
+
+The local configuration stays: `appsettings.json`, the file of the environment (for example `appsettings.Production.json`), environment variables and the command line. If a registration depends on a value that only a skipped provider supplies, the check can see a different result than the real run.
+
+The check catches no exception of the application code. If your composition root throws, the check fails.
+
 ### Result and exit code
 
 The check ends the process in `Build()`. No application code after `Build()` runs during a check.
