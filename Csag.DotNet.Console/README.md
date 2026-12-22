@@ -224,8 +224,10 @@ The local configuration stays: `appsettings.json`, the file of the environment, 
 
 The check ends the process in `Build()`. Code after `Build()` does not run.
 
-- Valid: one line on stdout, exit code 0.
-- Not valid: one line for each error on stderr, exit code 1.
+- Valid: the check writes one line to stdout, exit code 0.
+- Not valid: the check writes one line for each error to stderr, exit code 1.
+
+Your startup code can write more lines. The lines of the check start with `check-deps:`.
 
 ```text
 check-deps: Error while validating the service descriptor 'ServiceType: MyApp.IReportService Lifetime: Transient ImplementationType: MyApp.ReportService': Unable to resolve service for type 'MyApp.IClock' while attempting to activate 'MyApp.ReportService'.
