@@ -21,9 +21,18 @@
     {
         /// <summary>
         /// The logger. NLog applies each new configuration to it, so the instance never changes.
-        /// The runtime creates it once, at the first use of this class.
         /// </summary>
-        private static readonly Logger Instance = CreateLogger();
+        private static readonly Logger Instance = LogManager.GetLogger(typeof(DotNetConsoleLogger).FullName!);
+
+        /// <summary>
+        /// Initializes static members of the <see cref="DotNetConsoleLogger"/> class. The runtime calls this constructor once,
+        /// before the first use of a member, so the console configuration never replaces a configuration that <see cref="Load"/> applied.
+        /// The builder does not exist yet, so the arguments of the process tell whether this run is a dependency check.
+        /// </summary>
+        static DotNetConsoleLogger()
+        {
+            UseConsole(standardError: DependencyCheck.IsRequested(Environment.GetCommandLineArgs()[1..]));
+        }
 
         /// <summary>
         /// Gets the logger. Before the builder exists, the logger writes to the console: to stderr during a dependency check, else to stdout.
@@ -76,17 +85,6 @@
 #pragma warning restore CA2000
 
             LogManager.Configuration = configuration;
-        }
-
-        /// <summary>
-        /// Creates the logger with a console configuration. The builder does not exist yet, so the arguments of the process
-        /// tell whether this run is a dependency check.
-        /// </summary>
-        /// <returns>The logger.</returns>
-        private static Logger CreateLogger()
-        {
-            UseConsole(standardError: DependencyCheck.IsRequested(Environment.GetCommandLineArgs()[1..]));
-            return LogManager.GetLogger(typeof(DotNetConsoleLogger).FullName!);
         }
     }
 }

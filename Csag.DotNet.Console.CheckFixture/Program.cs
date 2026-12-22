@@ -24,6 +24,11 @@
             var builder = DotNetConsole.CreateDefaultBuilder(args);
             FixtureSetup.Configure(builder);
 
+            if (FixtureSetup.IsEnabled("FIXTURE_LOG_AFTER_BUILDER"))
+            {
+                DotNetConsoleLogger.Log.Info(CultureInfo.InvariantCulture, "{0}", "fixture: logged after the builder exists");
+            }
+
             var console = builder.Build();
             Console.WriteLine(FixtureSetup.AfterBuildMarker);
 

@@ -125,5 +125,28 @@
             result.StandardOutput.ShouldContain("fixture: logged before the builder exists", Case.Sensitive, result.ToString());
             result.StandardOutput.ShouldContain("fixture: echo hello", Case.Sensitive, result.ToString());
         }
+
+        /// <summary>
+        /// Given an NLog section in the local configuration, when application code logs after the builder exists,
+        /// then the message goes to the target of that section.
+        /// </summary>
+        /// <returns>The <see cref="Task"/>.</returns>
+        [Fact]
+        public async Task GivenNLogSection_WhenApplicationLogsAfterBuilder_ThenMessageUsesThatSection()
+        {
+            // Arrange
+            var environment = new Dictionary<string, string?>
+            {
+                ["DOTNET_ENVIRONMENT"] = "MarkedLog",
+                ["FIXTURE_LOG_AFTER_BUILDER"] = "true",
+            };
+
+            // Act
+            var result = await FixtureProcess.RunAsync(["echo", "hello"], environment);
+
+            // Assert
+            result.ExitCode.ShouldBe(0, result.ToString());
+            result.StandardOutput.ShouldContain("fixture-nlog: fixture: logged after the builder exists", Case.Sensitive, result.ToString());
+        }
     }
 }
