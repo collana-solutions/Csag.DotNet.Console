@@ -173,7 +173,16 @@ The command validates:
 - Service lifetimes are properly configured
 - All required dependencies are registered
 
-If validation fails, the command will exit with a non-zero code and provide detailed error information about what's missing or misconfigured.
+### Result and exit code
+
+The check ends the process in `Build()`. No application code after `Build()` runs during a check.
+
+- If the registrations are valid, the check writes one line to stdout and exits with code 0.
+- If registrations are not valid, the check writes one line for each broken registration to stderr and exits with code 1. The lines contain no stack trace.
+
+### The reserved word
+
+`check-deps` is a reserved word. Case is not important. If it appears in the arguments, it must be the only argument. Otherwise the run writes a message to stderr and exits with code 1, and no command runs. For this reason, no command can get the value `check-deps` as an argument.
 
 ### Environment of the check
 
