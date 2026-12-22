@@ -1,5 +1,28 @@
 # @collana-solutions/csag-dotnet-console
 
+## 7.0.0
+
+### Major Changes
+
+- [#41](https://github.com/collana-solutions/Csag.DotNet.Console/pull/41) [`c674ebb`](https://github.com/collana-solutions/Csag.DotNet.Console/commit/c674ebb12df1cded6f2c8a28dca57dd831754061) Thanks [@neoscie](https://github.com/neoscie)! - `check-deps` is a reserved word. If it appears in the arguments, it must be the only argument. Otherwise the run writes a message to stderr and exits with code 1, and no command runs. Before, `check-deps` together with other arguments went to the normal command handling. The argument parser no longer sees the word, so an application without a default verb no longer prints "Verb 'check-deps' is not recognized" during a check.
+
+- [#41](https://github.com/collana-solutions/Csag.DotNet.Console/pull/41) [`c674ebb`](https://github.com/collana-solutions/Csag.DotNet.Console/commit/c674ebb12df1cded6f2c8a28dca57dd831754061) Thanks [@neoscie](https://github.com/neoscie)! - `check-deps` runs in the environment of the run: `DOTNET_ENVIRONMENT`, or `Production` if the variable is not set. Before, the host of the check always ran as `Development`, while the application code saw the real environment. The check now enables the registration validation itself (`ValidateOnBuild` and `ValidateScopes`), so it validates the registrations of the environment that the application really uses. The host of a normal run also gets the environment of the builder explicitly.
+
+- [#41](https://github.com/collana-solutions/Csag.DotNet.Console/pull/41) [`c674ebb`](https://github.com/collana-solutions/Csag.DotNet.Console/commit/c674ebb12df1cded6f2c8a28dca57dd831754061) Thanks [@neoscie](https://github.com/neoscie)! - During `check-deps`, `Build()` validates the registrations, disposes the host, writes the result and ends the process. It does not return, so no application code after `Build()` runs during a check. A passed check writes one line to stdout and exits with code 0. A failed check writes one line for each broken registration to stderr, with no stack trace, and exits with code 1. Before, a passed check wrote nothing and a failed check ended with an unhandled exception. This version removes the public type `NoOperationConsole`.
+
+- [#41](https://github.com/collana-solutions/Csag.DotNet.Console/pull/41) [`c674ebb`](https://github.com/collana-solutions/Csag.DotNet.Console/commit/c674ebb12df1cded6f2c8a28dca57dd831754061) Thanks [@neoscie](https://github.com/neoscie)! - `check-deps` applies no `ConfigureAppConfiguration` delegate and loads no NLog configuration. A secret provider that a delegate adds thus does not run in an image build, and a logging target without credentials cannot fail the check. The local configuration stays: `appsettings.json`, the file of the environment, environment variables and the command line. An exception from the application code still fails the check.
+
+- [#40](https://github.com/collana-solutions/Csag.DotNet.Console/pull/40) [`08bc776`](https://github.com/collana-solutions/Csag.DotNet.Console/commit/08bc776971d7271cbfcea6aba9aa2b5b66b53704) Thanks [@dependabot](https://github.com/apps/dependabot)! - The package uses NLog 6. The `File` target no longer has some options, for example `concurrentWrites` and `enableArchiveFileCompression`. The `Mail`, `Network` and `WebService` targets moved to their own packages. Check your `NLog` section: with `throwConfigExceptions`, a removed option or a missing target makes the load fail, and the logger writes only to the console. See the [major changes of NLog 6](https://nlog-project.org/2025/04/29/nlog-6-0-major-changes.html).
+  
+  | Package | From | To |
+  |---------|------|----|
+  | NLog | 5.3.4 | 6.2.2 |
+  | NLog.Extensions.Logging | 5.3.15 | 6.3.0 |
+
+- [#41](https://github.com/collana-solutions/Csag.DotNet.Console/pull/41) [`c674ebb`](https://github.com/collana-solutions/Csag.DotNet.Console/commit/c674ebb12df1cded6f2c8a28dca57dd831754061) Thanks [@neoscie](https://github.com/neoscie)! - The package configures `DotNetConsoleLogger` itself, and this version removes `DotNetConsoleLogger.Initialize`: delete the call in `Program.cs`. `CreateDefaultBuilder` loads the `NLog` section of the local configuration, and `Build()` loads it again from the complete configuration, which includes the providers of `ConfigureAppConfiguration`. Without an `NLog` section, the logger writes to the console from the level `Info` on. If NLog cannot load a configuration, the logger does the same and reports the error there, and the application continues. `DotNetConsoleLogger.Log` does not throw: before `CreateDefaultBuilder` it writes to the console. Before, an exception from `CreateDefaultBuilder` got lost, because the `catch` block of `Program.cs` read the logger before `Initialize`. During `check-deps`, the logger loads no NLog configuration and writes to stderr, so stdout holds only the result of the check.
+
+- [#41](https://github.com/collana-solutions/Csag.DotNet.Console/pull/41) [`c674ebb`](https://github.com/collana-solutions/Csag.DotNet.Console/commit/c674ebb12df1cded6f2c8a28dca57dd831754061) Thanks [@neoscie](https://github.com/neoscie)! - The package targets `net8.0` and `net10.0`. Each target uses the Microsoft.Extensions packages of its own .NET release: 8.0 for `net8.0`, 10.0 for `net10.0`. An application on .NET 10 thus needs no explicit references to lift these packages to supported versions. The `net6.0` target is gone, because .NET 6 is out of support.
+
 ## 6.0.0
 
 ### Major Changes
