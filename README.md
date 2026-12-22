@@ -6,7 +6,7 @@
 
 A library for building .NET console applications on the Microsoft.Extensions.Hosting model: async commands with cancellation, dependency injection like in ASP.NET Core, command-line parsing with verbs, NLog logging, and configuration from appsettings.json, environment variables, user secrets and the command line.
 
-Up to version 5.0.1 the package was published as `Neolution.DotNet.Console`. The [migration guide](./Csag.DotNet.Console/README.md#migrate-from-neolutiondotnetconsole-to-csagdotnetconsole) lists the steps to switch.
+Up to version 5.0.1 the package was published as `Neolution.DotNet.Console`. The [migration guide](./docs/migration/6.0.md) lists the steps to switch.
 
 ## Projects
 
