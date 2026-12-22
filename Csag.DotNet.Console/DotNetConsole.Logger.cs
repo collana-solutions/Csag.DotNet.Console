@@ -25,37 +25,15 @@
         public static class Logger
         {
             /// <summary>
-            /// The lock for the creation of the logger.
+            /// The logger. NLog applies each new configuration to it, so the instance never changes.
+            /// The runtime creates it once, at the first use of this class.
             /// </summary>
-            private static readonly object SyncRoot = new();
-
-            /// <summary>
-            /// The logger, or <c>null</c> before the first use.
-            /// </summary>
-            private static NLog.Logger? logger;
+            private static readonly NLog.Logger Instance = CreateLogger();
 
             /// <summary>
             /// Gets the logger. Before the builder exists, the logger writes to the console: to stderr during a dependency check, else to stdout.
             /// </summary>
-            public static NLog.Logger Log
-            {
-                get
-                {
-                    if (logger is null)
-                    {
-                        lock (SyncRoot)
-                        {
-                            if (logger is null)
-                            {
-                                // The builder does not exist yet, so the arguments of the process tell whether this run is a dependency check.
-                                UseConsole(standardError: DependencyCheck.IsRequested(Environment.GetCommandLineArgs()[1..]));
-                            }
-                        }
-                    }
-
-                    return logger!;
-                }
-            }
+            public static NLog.Logger Log => Instance;
 
             /// <summary>
             /// Ensures the logger flushes messages and shuts down internal timers.
@@ -75,16 +53,15 @@
                 try
                 {
                     LogManager.Setup().LoadConfigurationFromSection(configuration);
-                    logger = LogManager.GetLogger(typeof(DotNetConsole).FullName!);
                 }
-    #pragma warning disable CA1031 // A logging configuration that cannot be loaded must not stop the application.
+#pragma warning disable CA1031 // A logging configuration that cannot be loaded must not stop the application.
                 catch (Exception ex)
-    #pragma warning restore CA1031
+#pragma warning restore CA1031
                 {
                     // After a failed load, NLog can keep a configuration with a target that does not work and that drops
                     // each message without an error. The console configuration replaces it.
                     UseConsole(standardError: false);
-                    logger!.Error(ex, "The logging configuration could not be loaded. The application logs to the console.");
+                    Instance.Error(ex, "The logging configuration could not be loaded. The application logs to the console.");
                 }
             }
 
@@ -95,16 +72,26 @@
             internal static void UseConsole(bool standardError)
             {
                 var configuration = new LoggingConfiguration();
-    #pragma warning disable CA2000 // The NLog configuration owns the target and closes it when a new configuration replaces it.
+#pragma warning disable CA2000 // The NLog configuration owns the target and closes it when a new configuration replaces it.
                 configuration.AddRuleForAllLevels(new ConsoleTarget("console")
                 {
                     Layout = "${longdate}|${level:uppercase=true}|${logger}|${message:withexception=true}",
                     StdErr = standardError,
                 });
-    #pragma warning restore CA2000
+#pragma warning restore CA2000
 
                 LogManager.Configuration = configuration;
-                logger = LogManager.GetLogger(typeof(DotNetConsole).FullName!);
+            }
+
+            /// <summary>
+            /// Creates the logger with a console configuration. The builder does not exist yet, so the arguments of the process
+            /// tell whether this run is a dependency check.
+            /// </summary>
+            /// <returns>The logger.</returns>
+            private static NLog.Logger CreateLogger()
+            {
+                UseConsole(standardError: DependencyCheck.IsRequested(Environment.GetCommandLineArgs()[1..]));
+                return LogManager.GetLogger(typeof(DotNetConsole).FullName!);
             }
         }
     }
