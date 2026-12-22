@@ -4,19 +4,11 @@
     using Csag.DotNet.Console.Internal;
     using Microsoft.Extensions.Configuration;
     using NLog;
-    using NLog.Config;
     using NLog.Extensions.Logging;
-    using NLog.Targets;
 
     /// <summary>
     /// The logger of the application. The package configures it, so the application does not.
     /// </summary>
-    /// <remarks>
-    /// The builder loads the NLog configuration from the local configuration. <see cref="DotNetConsoleBuilder.Build"/> loads it
-    /// again from the configuration of the host, which includes the providers of the application. If NLog cannot load
-    /// a configuration, the logger writes to the console and reports the error there. A dependency check loads no NLog
-    /// configuration and writes to stderr.
-    /// </remarks>
     public static class DotNetConsoleLogger
     {
         /// <summary>
@@ -58,9 +50,7 @@
             {
                 LogManager.Setup().LoadConfigurationFromSection(configuration);
             }
-#pragma warning disable CA1031 // A logging configuration that cannot be loaded must not stop the application.
-            catch (Exception ex)
-#pragma warning restore CA1031
+            catch (NLogConfigurationException ex)
             {
                 // After a failed load, NLog can keep a configuration with a target that does not work and that drops
                 // each message without an error. The console configuration replaces it.
@@ -75,16 +65,8 @@
         /// <param name="standardError">If set to <c>true</c>, the messages go to stderr, so that stdout keeps only the result of a dependency check.</param>
         internal static void UseConsole(bool standardError)
         {
-            var configuration = new LoggingConfiguration();
-#pragma warning disable CA2000 // The NLog configuration owns the target and closes it when a new configuration replaces it.
-            configuration.AddRuleForAllLevels(new ConsoleTarget("console")
-            {
-                Layout = "${longdate}|${level:uppercase=true}|${logger}|${message:withexception=true}",
-                StdErr = standardError,
-            });
-#pragma warning restore CA2000
-
-            LogManager.Configuration = configuration;
+            const string layout = "${longdate}|${level:uppercase=true}|${logger}|${message:withexception=true}";
+            LogManager.Setup().LoadConfiguration(builder => builder.ForLogger().WriteToConsole(layout, stderr: standardError));
         }
     }
 }

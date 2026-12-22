@@ -186,7 +186,15 @@ Not found:
 
 ### Usage
 
-Run the check in the final stage of the Dockerfile, on the published files:
+```sh
+# From the project directory
+dotnet run -- check-deps
+
+# On the built or published application
+dotnet MyApp.dll check-deps
+```
+
+`dotnet run` applies `launchSettings.json`, which can set the environment. In an image build, run the check in the final stage of the Dockerfile, on the published files:
 
 ```dockerfile
 FROM base AS final
@@ -245,7 +253,7 @@ You can delete these workarounds:
 - `DOTNET_ENVIRONMENT` as a guard against secret providers
 - `dotnet run ... -- check-deps` in the build stage: run the check in the final stage
 
-From a 5.1.0 beta of `Neolution.DotNet.Console`, first do [Migrate from Neolution.DotNet.Console to Csag.DotNet.Console](#migrate-from-neolutiondotnetconsole-to-csagdotnetconsole).
+From `Neolution.DotNet.Console`, first do [Migrate from Neolution.DotNet.Console to Csag.DotNet.Console](#migrate-from-neolutiondotnetconsole-to-csagdotnetconsole).
 
 ### Migrate from Neolution.DotNet.Console to Csag.DotNet.Console
 
