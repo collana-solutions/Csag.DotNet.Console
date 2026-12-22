@@ -14,11 +14,6 @@
         public static string AfterBuildMarker { get; } = "fixture: after build";
 
         /// <summary>
-        /// Gets the variable that registers a service with a dependency that has no registration.
-        /// </summary>
-        public static string BrokenRegistrationVariable { get; } = "FIXTURE_BROKEN_REGISTRATION";
-
-        /// <summary>
         /// Configures the builder for the selected case.
         /// </summary>
         /// <param name="builder">The builder.</param>
@@ -28,20 +23,27 @@
 
             builder.Services.AddTransient<IClock, SystemClock>();
 
-            if (IsSet(BrokenRegistrationVariable))
+            // FIXTURE_REGISTRATION selects a broken registration. FIXTURE_REGISTRATION_ENVIRONMENT limits it to one environment.
+            var onlyIn = Environment.GetEnvironmentVariable("FIXTURE_REGISTRATION_ENVIRONMENT");
+            if (!string.IsNullOrEmpty(onlyIn) && !string.Equals(onlyIn, builder.Environment.EnvironmentName, StringComparison.Ordinal))
             {
-                builder.Services.AddTransient<IReportService, ReportService>();
+                return;
             }
-        }
 
-        /// <summary>
-        /// Determines whether an environment variable has the value <c>true</c>.
-        /// </summary>
-        /// <param name="name">The name of the variable.</param>
-        /// <returns><c>true</c> if the variable is set; otherwise, <c>false</c>.</returns>
-        private static bool IsSet(string name)
-        {
-            return string.Equals(Environment.GetEnvironmentVariable(name), "true", StringComparison.OrdinalIgnoreCase);
+            switch (Environment.GetEnvironmentVariable("FIXTURE_REGISTRATION"))
+            {
+                case "missing-dependency":
+                    builder.Services.AddTransient<IReportService, ReportService>();
+                    break;
+                case "circular-dependency":
+                    builder.Services.AddTransient<CycleStart>();
+                    builder.Services.AddTransient<CycleEnd>();
+                    break;
+                case "scoped-in-singleton":
+                    builder.Services.AddScoped<ScopedSession>();
+                    builder.Services.AddSingleton<SingletonCache>();
+                    break;
+            }
         }
     }
 }

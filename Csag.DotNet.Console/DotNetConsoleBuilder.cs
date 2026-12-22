@@ -107,8 +107,14 @@
 
             if (this.checkDependencies)
             {
-                // Use development environment before building because that's where ValidateScopes and ValidateOnBuild are enabled.
-                this.hostBuilder.UseEnvironment("Development");
+                // The host builder enables this validation in the Development environment only. The check enables it
+                // in each environment. The host builder keeps the last provider options, so this call must come last.
+                this.hostBuilder.UseDefaultServiceProvider(options =>
+                {
+                    options.ValidateScopes = true;
+                    options.ValidateOnBuild = true;
+                });
+
                 this.hostBuilder.Build();
 
                 // If build was successful and did not throw an exception, return a console that does nothing and then terminates.

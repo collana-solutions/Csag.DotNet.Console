@@ -22,7 +22,9 @@
         /// <returns>A configured host builder.</returns>
         public static IHostBuilder CreateConfiguredHostBuilder(Assembly assembly, string[] args, IHostEnvironment environment)
         {
+            // The host gets the environment of the builder, so the application code and the host always see the same one.
             return Host.CreateDefaultBuilder(args)
+                .UseEnvironment(environment.EnvironmentName)
                 .UseContentRoot(environment.ContentRootPath)
                 .ConfigureLogging((context, logging) =>
                 {

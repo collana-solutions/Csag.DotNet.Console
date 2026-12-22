@@ -175,6 +175,10 @@ The command validates:
 
 If validation fails, the command will exit with a non-zero code and provide detailed error information about what's missing or misconfigured.
 
+### Environment of the check
+
+The check runs in the environment of the run: the value of `DOTNET_ENVIRONMENT`, or `Production` if the variable is not set. The application code and the host see the same environment. The check enables the validation itself, so it does not change the environment to `Development`. To validate the registrations of another environment, run the check again with a different value of `DOTNET_ENVIRONMENT`.
+
 ### Running check-deps locally
 
 ```sh
