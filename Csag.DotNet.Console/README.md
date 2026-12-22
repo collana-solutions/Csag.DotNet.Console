@@ -17,7 +17,7 @@ This project works for simple CLI tools as well as longer-running console servic
 - Logging integration using NLog
 - Configuration from appsettings.json, environment variables, user secrets, and command line
 - Strict verb matching to prevent unintended command execution
-- A built-in `check-deps` command to verify all services are registered correctly
+- A built-in dependency check, `check-deps`, that validates the service registrations in an image build
 - Support for multiple environments (Development, Production, etc.)
 - Automatic scope creation for each command execution to support scoped services
 
@@ -163,30 +163,62 @@ Replace `[verb]` with the name of your command (e.g., `echo`). Any additional op
 
 ## Dependency Validation with check-deps
 
-The framework includes a built-in `check-deps` command that validates your application's dependency injection setup without running any business logic. This is particularly useful for catching DI configuration issues early.
+The package has a built-in dependency check. Run the application with the single argument `check-deps`, and the check validates the service registrations of the application without a command. Use it in the image build, so that an image with broken registrations does not reach a registry.
 
-### Why use check-deps?
+ASP.NET Core and the generic host validate the registrations only in the `Development` environment. The dependency check gives a console application the same validation (`ValidateOnBuild` and `ValidateScopes`) in each environment.
 
-- **Early Detection**: Catch dependency injection issues during build/CI rather than at runtime
-- **Fast Feedback**: Validates your entire DI container setup in seconds without executing business logic
-- **Confidence**: Ensures all your services can be properly constructed by the DI container
-- **CI Integration**: Perfect for automated validation in your deployment pipeline
+### What the check finds
 
-The command validates:
+The validation examines the constructor of each service that is registered by its type. It creates no instance.
 
-- All registered services can be instantiated
-- No circular dependencies exist
-- Service lifetimes are properly configured
-- All required dependencies are registered
+The check finds these errors:
+
+- A constructor parameter that has no registration. This includes keyed services with `[FromKeyedServices]`.
+- A circular dependency between constructors.
+- A singleton that consumes a scoped service through its constructor.
+- A service that has no usable constructor, or more than one constructor that can be used.
+
+The check does not find these errors:
+
+- Errors behind a registration with a factory, for example `services.AddSingleton<IService>(provider => ...)`.
+- Errors in an open generic registration that no closed service uses.
+- Services that code gets from `IServiceProvider` or creates with `ActivatorUtilities`.
+- A constructor that throws an exception.
+- Options values that are not valid. The check runs no options validation.
+
+### Running the check
+
+```sh
+dotnet MyApp.dll check-deps
+```
+
+The recommended place is the final stage of the Dockerfile, after the copy of the published files. The check then validates the same files and the same runtime image that you deploy:
+
+```dockerfile
+FROM base AS final
+WORKDIR /app
+COPY --from=publish /app/publish .
+
+# Fail the image build if a registration is not valid
+RUN dotnet MyApp.dll check-deps
+
+ENTRYPOINT ["dotnet", "MyApp.dll"]
+```
+
+Set no environment variable for the check. It then validates the registrations of `Production`, which the image uses.
+
+### Environment of the check
+
+The check runs in the environment of the run: the value of `DOTNET_ENVIRONMENT`, or `Production` if the variable is not set. The application code and the host see the same environment. The check enables the validation itself, so it does not change the environment to `Development`. To validate the registrations of another environment, run the check again with a different value of `DOTNET_ENVIRONMENT`.
 
 ### What runs during the check
 
 The application code before `Build()` runs as in a normal run, because it adds the registrations. Some startup code has side effects that do not belong in an image build, so the check leaves it out:
 
 - The check applies no delegate of `ConfigureAppConfiguration`. Thus a secret provider, for example Azure Key Vault or Google Secret Manager, does not run.
-- The check loads no NLog configuration. Thus a logging target without credentials cannot fail the check.
+- The check loads no NLog configuration, and `DotNetConsoleLogger` writes to the console. Thus a logging target without credentials cannot fail the check.
 
-The local configuration stays: `appsettings.json`, the file of the environment (for example `appsettings.Production.json`), environment variables and the command line. If a registration depends on a value that only a skipped provider supplies, the check can see a different result than the real run.
+The local configuration stays: `appsettings.json`, the file of the environment (for example `appsettings.Production.json`), environment variables and the command line. If a registration depends on a value that only a skipped provider supplies, the check can see a different result than the real run. If your composition root needs a value, for example a connection string, put a value that is not secret in `appsettings.json`.
 
 The check catches no exception of the application code. If your composition root throws, the check fails.
 
@@ -197,53 +229,40 @@ The check ends the process in `Build()`. No application code after `Build()` run
 - If the registrations are valid, the check writes one line to stdout and exits with code 0.
 - If registrations are not valid, the check writes one line for each broken registration to stderr and exits with code 1. The lines contain no stack trace.
 
+```text
+check-deps: Error while validating the service descriptor 'ServiceType: MyApp.IReportService Lifetime: Transient ImplementationType: MyApp.ReportService': Unable to resolve service for type 'MyApp.IClock' while attempting to activate 'MyApp.ReportService'.
+```
+
 ### The reserved word
 
 `check-deps` is a reserved word. Case is not important. If it appears in the arguments, it must be the only argument. Otherwise the run writes a message to stderr and exits with code 1, and no command runs. For this reason, no command can get the value `check-deps` as an argument.
 
-### Environment of the check
-
-The check runs in the environment of the run: the value of `DOTNET_ENVIRONMENT`, or `Production` if the variable is not set. The application code and the host see the same environment. The check enables the validation itself, so it does not change the environment to `Development`. To validate the registrations of another environment, run the check again with a different value of `DOTNET_ENVIRONMENT`.
-
-### Running check-deps locally
-
-```sh
-# Validate your DI setup
-dotnet run -- check-deps
-
-# Or if you have a published/built application
-myapp.exe check-deps
-```
-
-### Using check-deps in CI/CD
-
-The `check-deps` command is especially valuable in CI/CD pipelines to catch dependency injection issues before deployment:
-
-```yaml
-# Example GitHub Actions workflow
-name: CI
-on: [push, pull_request]
-
-jobs:
-  validate-dependencies:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Setup .NET
-        uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: '8.x'
-      - name: Restore dependencies
-        run: dotnet restore
-      - name: Build
-        run: dotnet build --no-restore
-      - name: Validate DI setup
-        run: dotnet run --project YourApp -- check-deps
-      - name: Run tests
-        run: dotnet test --no-build
-```
-
 ## Migration Guides
+
+### Migrate to 7.0
+
+Version 7.0 changes the dependency check and the logger setup. The list of consumers in this guide is not complete: check each application that references the package.
+
+**Target frameworks.** The package targets `net8.0` and `net10.0`. The `net6.0` target is gone. On .NET 10, the package brings the 10.0 Microsoft.Extensions packages. You can remove explicit references that only lift these packages to 10.0, for example `Microsoft.Extensions.Hosting` or `Microsoft.Extensions.DependencyModel`.
+
+**Logger.** `DotNetConsoleLogger.Initialize` is removed. Delete the call in `Program.cs`. The package loads the `NLog` section itself, also from the providers of `ConfigureAppConfiguration`. If your `Program.cs` loads NLog itself, for example with `LogManager.Setup().LoadConfigurationFromSection(...)`, replace it with `DotNetConsoleLogger.Log`, as the example in [Getting Started](#getting-started) shows. Only then does the dependency check load no NLog configuration.
+
+**Environment of the check.** The check runs in the environment of the run, not in `Development`. In an image build without `DOTNET_ENVIRONMENT`, it now validates the registrations of `Production`. If your composition root registers other services in `Development`, the check result can change.
+
+**What runs during the check.** The check applies no delegate of `ConfigureAppConfiguration` and loads no NLog configuration. If your composition root needs a value from such a provider, the check now fails. Put a value that is not secret in `appsettings.json`.
+
+**End of the check.** During a check, `Build()` does not return: it ends the process with exit code 0 or 1. Code after `Build()` does not run during a check. The public type `NoOperationConsole` is removed.
+
+**Reserved word.** `check-deps` must be the only argument. A line such as `check-deps --environment Production` now fails with exit code 1. Set the environment with `DOTNET_ENVIRONMENT`.
+
+These workarounds are no longer necessary:
+
+- A copy of the test for `check-deps` in `Program.cs`, which skips code after `Build()` during a check. Delete it.
+- Moving or editing `appsettings.json` before the check, so that an NLog target does not fail. Delete the step after you move to `DotNetConsoleLogger`.
+- `DOTNET_ENVIRONMENT` with an environment that has no settings file, so that the check does not reach a secret provider. The check skips the providers of `ConfigureAppConfiguration` now. The variable still works, and the check now really runs in that environment.
+- `dotnet run ... -- check-deps` in the build stage. It still works, but `dotnet run` applies `launchSettings.json`. Run the check on the published files in the final stage.
+
+If your project uses a 5.1.0 beta of `Neolution.DotNet.Console`, first follow [Migrate from Neolution.DotNet.Console to Csag.DotNet.Console](#migrate-from-neolutiondotnetconsole-to-csagdotnetconsole), then this guide.
 
 ### Migrate from Neolution.DotNet.Console to Csag.DotNet.Console
 
