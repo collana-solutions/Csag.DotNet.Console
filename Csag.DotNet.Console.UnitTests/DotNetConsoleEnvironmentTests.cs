@@ -39,9 +39,7 @@
             if (builder.Environment.IsDevelopment())
             {
                 // In Development, all services must be added because validation makes sure that each registration can be constructed by DI.
-                builder.Services.AddTransient<ITransientServiceStub, TransientServiceStub>();
-                builder.Services.AddScoped<IScopedServiceStub, ScopedServiceStub>();
-                builder.Services.AddSingleton<ISingletonServiceStub, SingletonServiceStub>();
+                builder.Services.AddUnitTestStubs();
             }
 
             var logger = new UnitTestLogger();

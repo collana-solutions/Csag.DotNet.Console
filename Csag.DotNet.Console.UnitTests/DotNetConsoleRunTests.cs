@@ -26,9 +26,7 @@
             // Arrange
             var builder = DotNetConsole.CreateBuilderWithReference(Assembly.GetAssembly(typeof(DefaultCommand))!, UnitTestsConstants.InjectServicesWithVariousLifetimes.Split(" "));
 
-            builder.Services.AddTransient<ITransientServiceStub, TransientServiceStub>();
-            builder.Services.AddScoped<IScopedServiceStub, ScopedServiceStub>();
-            builder.Services.AddSingleton<ISingletonServiceStub, SingletonServiceStub>();
+            builder.Services.AddUnitTestStubs();
 
             var console = builder.Build();
 
@@ -54,7 +52,6 @@
         [InlineData("--version")]
         [InlineData("help echo")]
         [InlineData("echo --help")]
-        [InlineData("check-deps")]
         public void GivenValidArguments_WhenNoDefaultVerbIsDefined_ThenShouldNotThrow([NotNull] string args)
         {
             ArgumentNullException.ThrowIfNull(args);
@@ -65,9 +62,7 @@
             var logger = new UnitTestLogger();
             builder.Services.AddSingleton(typeof(IUnitTestLogger), logger);
 
-            builder.Services.AddTransient<ITransientServiceStub, TransientServiceStub>();
-            builder.Services.AddScoped<IScopedServiceStub, ScopedServiceStub>();
-            builder.Services.AddSingleton<ISingletonServiceStub, SingletonServiceStub>();
+            builder.Services.AddUnitTestStubs();
 
             var console = builder.Build();
 

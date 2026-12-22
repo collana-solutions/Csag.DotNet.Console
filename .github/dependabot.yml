@@ -38,6 +38,9 @@ updates:
         update-types: ["version-update:semver-major"]
       - dependency-name: "Microsoft.AspNetCore*"
         update-types: ["version-update:semver-major"]
+      # Scrutor 7 needs Microsoft.Extensions 10, also on net8.0, where the library uses 8.0.
+      - dependency-name: "Scrutor"
+        update-types: ["version-update:semver-major"]
     groups:
       nuget-ecosystem:
         patterns:

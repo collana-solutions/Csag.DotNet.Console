@@ -19,15 +19,27 @@
         /// <param name="assembly">The assembly to register commands from.</param>
         /// <param name="args">The command line arguments.</param>
         /// <param name="environment">The host environment.</param>
+        /// <param name="checkDependencies">If set to <c>true</c>, the host is for a dependency check and gets no NLog provider.</param>
         /// <returns>A configured host builder.</returns>
-        public static IHostBuilder CreateConfiguredHostBuilder(Assembly assembly, string[] args, IHostEnvironment environment)
+        public static IHostBuilder CreateConfiguredHostBuilder(Assembly assembly, string[] args, IHostEnvironment environment, bool checkDependencies)
         {
+            // The host gets the environment of the builder, so the application code and the host always see the same one.
             return Host.CreateDefaultBuilder(args)
+                .UseEnvironment(environment.EnvironmentName)
                 .UseContentRoot(environment.ContentRootPath)
                 .ConfigureLogging((context, logging) =>
                 {
                     AdjustDefaultBuilderLoggingProviders(logging);
-                    logging.AddNLog(context.Configuration);
+
+                    // A dependency check loads no NLog configuration, so a logging target cannot fail the check.
+                    if (!checkDependencies)
+                    {
+                        // The configuration of the host includes the providers of the application, which the first setup of the
+                        // logger could not see. The logger loads it here, before the host creates its NLog provider. The provider
+                        // then uses the active configuration and does not load the section again.
+                        DotNetConsoleLogger.Load(context.Configuration);
+                        logging.AddNLog(context.Configuration);
+                    }
                 })
                 .ConfigureServices((_, services) =>
                 {
