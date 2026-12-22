@@ -56,7 +56,7 @@
 
             // Act
             CreateBuilder();
-            DotNetConsoleLogger.Log.Info(CultureInfo.InvariantCulture, "{0}", "before build");
+            DotNetConsole.Logger.Log.Info(CultureInfo.InvariantCulture, "{0}", "before build");
 
             // Assert
             MemoryTargetLogs("local").ShouldContain("before build");
@@ -74,7 +74,7 @@
 
             // Act
             builder.Build();
-            DotNetConsoleLogger.Log.Info(CultureInfo.InvariantCulture, "{0}", "after build");
+            DotNetConsole.Logger.Log.Info(CultureInfo.InvariantCulture, "{0}", "after build");
 
             // Assert
             MemoryTargetLogs("provided").ShouldContain("after build");
@@ -93,7 +93,7 @@
             var output = CaptureConsole(() =>
             {
                 CreateBuilder();
-                DotNetConsoleLogger.Log.Info(CultureInfo.InvariantCulture, "{0}", "visible after fallback");
+                DotNetConsole.Logger.Log.Info(CultureInfo.InvariantCulture, "{0}", "visible after fallback");
             });
 
             // Assert
@@ -114,7 +114,7 @@
             var output = CaptureConsole(() =>
             {
                 CreateBuilder();
-                DotNetConsoleLogger.Log.Info(CultureInfo.InvariantCulture, "{0}", "visible after failed load");
+                DotNetConsole.Logger.Log.Info(CultureInfo.InvariantCulture, "{0}", "visible after failed load");
             });
 
             // Assert
@@ -136,7 +136,7 @@
             var output = CaptureConsole(() =>
             {
                 builder.Build();
-                DotNetConsoleLogger.Log.Info(CultureInfo.InvariantCulture, "{0}", "visible after failed reload");
+                DotNetConsole.Logger.Log.Info(CultureInfo.InvariantCulture, "{0}", "visible after failed reload");
             });
 
             // Assert

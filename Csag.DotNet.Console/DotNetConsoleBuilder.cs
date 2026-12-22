@@ -153,11 +153,11 @@
             // A dependency check loads no NLog configuration, so a logging target cannot fail the check.
             if (checkDependencies)
             {
-                DotNetConsoleLogger.UseConsole(standardError: true);
+                DotNetConsole.Logger.UseConsole(standardError: true);
             }
             else
             {
-                DotNetConsoleLogger.Load(configBuilder.Build());
+                DotNetConsole.Logger.Load(configBuilder.Build());
             }
 
             // Create a HostBuilder

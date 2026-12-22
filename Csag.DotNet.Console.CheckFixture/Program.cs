@@ -18,7 +18,7 @@
         {
             if (FixtureSetup.IsEnabled("FIXTURE_LOG_BEFORE_BUILDER"))
             {
-                DotNetConsoleLogger.Log.Info(CultureInfo.InvariantCulture, "{0}", "fixture: logged before the builder exists");
+                DotNetConsole.Logger.Log.Info(CultureInfo.InvariantCulture, "{0}", "fixture: logged before the builder exists");
             }
 
             var builder = DotNetConsole.CreateDefaultBuilder(args);
