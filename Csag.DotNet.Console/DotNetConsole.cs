@@ -2,6 +2,7 @@
 {
     using System;
     using System.Globalization;
+    using System.Linq;
     using System.Reflection;
     using System.Threading;
     using System.Threading.Tasks;
@@ -15,6 +16,11 @@
     /// </summary>
     public class DotNetConsole : IDotNetConsole
     {
+        /// <summary>
+        /// The exit code of a run with a command line that is not valid.
+        /// </summary>
+        private const int CommandLineErrorExitCode = 1;
+
         /// <summary>
         /// The host
         /// </summary>
@@ -97,7 +103,8 @@
         }
 
         /// <summary>
-        /// Runs the application.
+        /// Runs the application. If the command line is not valid, no command runs, and this method sets
+        /// <see cref="Environment.ExitCode"/> to 1. A request for the help screen or the version text is no error.
         /// </summary>
         /// <param name="cancellationToken">The cancellation token.</param>
         /// <returns>The <see cref="Task"/>.</returns>
@@ -106,6 +113,19 @@
             try
             {
                 cancellationToken.ThrowIfCancellationRequested();
+
+                if (this.commandLineParserResult is NotParsed<object> notParsed)
+                {
+                    // The argument parser wrote its message already. A caller that reads only the exit code,
+                    // for example a scheduler, must also see that no command ran.
+                    if (!IsHelpOrVersionRequest(notParsed))
+                    {
+                        Environment.ExitCode = CommandLineErrorExitCode;
+                    }
+
+                    return;
+                }
+
                 await this.commandLineParserResult.WithParsedAsync(async options => await this.RunWithOptionsAsync(options, cancellationToken));
             }
             catch (OperationCanceledException ex)
@@ -119,6 +139,17 @@
                     // Ignore any exceptions that might occur while trying to log the cancellation
                 }
             }
+        }
+
+        /// <summary>
+        /// Determines whether the user asked for the help screen or the version text.
+        /// The argument parser reports such a request as an error, but the user gets the requested text.
+        /// </summary>
+        /// <param name="notParsed">The result of the argument parser.</param>
+        /// <returns><c>true</c> if the user asked for help or the version; otherwise, <c>false</c>.</returns>
+        private static bool IsHelpOrVersionRequest(NotParsed<object> notParsed)
+        {
+            return notParsed.Errors.Any(error => error.Tag is ErrorType.HelpRequestedError or ErrorType.HelpVerbRequestedError or ErrorType.VersionRequestedError);
         }
 
         /// <summary>

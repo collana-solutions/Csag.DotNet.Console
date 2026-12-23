@@ -163,6 +163,8 @@ dotnet run -- [verb] [options]
 
 Replace `[verb]` with the name of your command (e.g., `echo`). Any additional options or parameters defined in your command will be parsed and passed automatically.
 
+If the command line is not valid, for example with an unknown verb or an unknown option, no command runs and the exit code is 1. A request for the help screen or the version text (`--help`, `--version`) keeps the exit code 0.
+
 ### Logging
 
 The package configures NLog from the `NLog` section of the configuration, also with the providers of `ConfigureAppConfiguration`. `Program.cs` needs no setup line: log with `DotNetConsoleLogger.Log` and end with `DotNetConsoleLogger.Shutdown()`.
