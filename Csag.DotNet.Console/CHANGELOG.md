@@ -1,5 +1,11 @@
 # @collana-solutions/csag-dotnet-console
 
+## 7.0.1
+
+### Patch Changes
+
+- [#45](https://github.com/collana-solutions/Csag.DotNet.Console/pull/45) [`6b8a9e5`](https://github.com/collana-solutions/Csag.DotNet.Console/commit/6b8a9e53fe84a0aeb7c23627078209c3d6a8ec41) Thanks [@neoscie](https://github.com/neoscie)! - A run with a command line that is not valid exits with code 1. Examples are an unknown verb, an unknown option, and no arguments in an application without a default verb. Before, such a run wrote the message of the argument parser and exited with code 0, so a scheduler or a pipeline saw a successful run although no command ran. A request for the help screen or the version text (`--help`, `help`, `--version`, `version`) keeps the exit code 0. `RunAsync` sets `Environment.ExitCode`: a `Main` method that returns an exit code itself replaces that value.
+
 ## 7.0.0
 
 ### Major Changes
