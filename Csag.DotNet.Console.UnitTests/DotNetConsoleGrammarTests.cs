@@ -1,5 +1,6 @@
 ﻿namespace Csag.DotNet.Console.UnitTests
 {
+    using System;
     using System.Reflection;
     using System.Threading.Tasks;
     using Csag.DotNet.Console.Abstractions;
@@ -245,11 +246,21 @@
             builder.Services.Replace(new ServiceDescriptor(typeof(IUnitTestLogger), logger));
             var console = builder.Build();
 
-            // Act
-            await console.RunAsync();
+            // The run sets the exit code of the process, which here is the test host. The test restores the value.
+            var exitCodeBeforeRun = Environment.ExitCode;
+            try
+            {
+                // Act
+                await console.RunAsync();
 
-            // Assert - command should not have executed, so logger should be empty
-            logger.LoggedObjects.ShouldBeEmpty();
+                // Assert - command should not have executed, so logger should be empty
+                logger.LoggedObjects.ShouldBeEmpty();
+                Environment.ExitCode.ShouldBe(1);
+            }
+            finally
+            {
+                Environment.ExitCode = exitCodeBeforeRun;
+            }
         }
 
         /// <summary>
